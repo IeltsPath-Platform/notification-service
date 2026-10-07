@@ -1,4 +1,4 @@
-package com.group01.notification;
+package com.ieltspath.notification;
 
 import org.junit.jupiter.api.Test;
 

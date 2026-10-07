@@ -1,5 +1,5 @@
 /**
  * Domain layer: Core domain model, aggregates, entities, value objects, domain exceptions, and repository interfaces.
  */
-package com.group01.notification.domain;
+package com.ieltspath.notification.domain;
 

@@ -1,5 +1,5 @@
 /**
  * Application layer: Use cases, commands, queries, results, and application port abstractions.
  */
-package com.group01.notification.application;
+package com.ieltspath.notification.application;
 
