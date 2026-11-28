@@ -36,6 +36,9 @@ public class DeadLetterReplayConfig {
                 new DeadLetterRoute(SubscriptionGrantedTopology.DLQ, SubscriptionGrantedTopology.QUEUE, AccessMessaging.EXCHANGE, AccessMessaging.SUBSCRIPTION_GRANTED_ROUTING_KEY),
                 new DeadLetterRoute(PasswordResetRequestedTopology.DLQ, PasswordResetRequestedTopology.QUEUE,
                         UserMessaging.EXCHANGE, UserMessaging.PASSWORD_RESET_REQUESTED_ROUTING_KEY),
+                // Straight back to Notification's own queue: other consumers of the event must not see a replay.
+                DeadLetterRoute.toQueue(SessionRevocationMessagingConfig.DEAD_LETTER_QUEUE,
+                        SessionRevocationMessagingConfig.QUEUE),
                 DeadLetterRoute.byOriginalRoutingKey(CommunityMessaging.NOTIFICATIONS_DLQ, CommunityMessaging.NOTIFICATIONS_QUEUE,
                         CommunityMessaging.EXCHANGE)));
     }

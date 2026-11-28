@@ -36,8 +36,9 @@ public class NotificationDeviceController {
     @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.NO_CONTENT)
     public void register(@PathVariable UUID installationId, @Valid @RequestBody Registration request) {
         try {
-            register.execute(users.requireCurrentUser().id(), installationId, request.provider(), request.platform(),
-                    request.token(), request.appVersion());
+            // The session id comes from the verified token, so ending that session can switch this device off.
+            register.execute(users.requireCurrentUser().id(), installationId, users.currentSessionId().orElse(null),
+                    request.provider(), request.platform(), request.token(), request.appVersion());
         } catch (IllegalArgumentException invalid) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Đăng ký thiết bị nhận thông báo không hợp lệ");
         }
