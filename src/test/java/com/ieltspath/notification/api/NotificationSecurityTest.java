@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 @WebMvcTest(controllers = {NotificationController.class, NotificationDeviceController.class})
-@TestPropertySource(properties={"app.auth.internal-jwt-issuer=urn:code-base:api-gateway","app.auth.internal-jwt-secret=SGs1cjhXY1Y4OFluY2JHdG9hR2dpcWZtRmtKRWprQk5vYUtTd25xV0h0TT0="})
+@TestPropertySource(properties={"spring.cloud.config.enabled=false","app.auth.internal-jwt-issuer=urn:code-base:api-gateway","app.auth.internal-jwt-secret=SGs1cjhXY1Y4OFluY2JHdG9hR2dpcWZtRmtKRWprQk5vYUtTd25xV0h0TT0="})
 class NotificationSecurityTest {
     @Autowired MockMvc mvc;
     @MockitoBean CurrentUserProvider users;
