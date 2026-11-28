@@ -58,7 +58,21 @@ class NotificationSecurityTest {
                         .content("{\"provider\":\"FCM\",\"platform\":\"ANDROID\",\"token\":\"secret-token\",\"userId\":\""
                                 + UUID.randomUUID() + "\"}"))
                 .andExpect(status().isNoContent());
-        verify(registerDevice).execute(owner, installation, "FCM", "ANDROID", "secret-token", null);
+        verify(registerDevice).execute(owner, installation, null, "FCM", "ANDROID", "secret-token", null);
+    }
+
+    @Test void deviceRegistrationRecordsTheSessionOfTheVerifiedToken() throws Exception {
+        UUID owner = UUID.randomUUID(), installation = UUID.randomUUID(), session = UUID.randomUUID();
+        when(users.requireCurrentUser()).thenReturn(new CurrentUser(owner, Set.of(CanonicalRoles.CUSTOMER)));
+        when(users.currentSessionId()).thenReturn(java.util.Optional.of(session));
+        mvc.perform(put("/api/notifications/devices/{id}", installation)
+                        .with(jwt().jwt(token -> token.subject(owner.toString()).claim("roles", List.of("CUSTOMER"))
+                                .claim("sid", session.toString())))
+                        .contentType("application/json")
+                        .content("{\"provider\":\"FCM\",\"platform\":\"ANDROID\",\"token\":\"secret-token\",\"sessionId\":\""
+                                + UUID.randomUUID() + "\"}"))
+                .andExpect(status().isNoContent());
+        verify(registerDevice).execute(owner, installation, session, "FCM", "ANDROID", "secret-token", null);
     }
 
     @Test void invalidDeviceTokenIsRejectedBeforeRegistration() throws Exception {

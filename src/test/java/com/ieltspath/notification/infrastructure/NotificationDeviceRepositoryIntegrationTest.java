@@ -15,11 +15,14 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 @Testcontainers(disabledWithoutDocker = true)
 class NotificationDeviceRepositoryIntegrationTest {
@@ -162,8 +165,97 @@ class NotificationDeviceRepositoryIntegrationTest {
                 String.class, claim.id()));
     }
 
+    @Test
+    void registrationRemembersTheSessionAndARegistrationAgainReplacesIt() {
+        clean();
+        UUID user = UUID.randomUUID(), installation = UUID.randomUUID();
+        UUID firstSession = UUID.randomUUID(), nextSession = UUID.randomUUID();
+        register(user, installation, firstSession, "session-token");
+        assertEquals(firstSession, sessionOf(installation));
+
+        register(user, installation, nextSession, "session-token");
+        assertEquals(nextSession, sessionOf(installation));
+        assertEquals(1L, version(installation), "a new session alone does not change who receives the pushes");
+
+        register(user, installation, null, "session-token");
+        assertNull(sessionOf(installation), "a token without a session leaves the session unknown");
+    }
+
+    @Test
+    void endingSessionsDisablesOnlyTheDevicesOfThoseSessionsOfThatUser() {
+        clean();
+        UUID user = UUID.randomUUID(), other = UUID.randomUUID();
+        UUID revoked = UUID.randomUUID(), kept = UUID.randomUUID();
+        UUID revokedPhone = UUID.randomUUID(), keptPhone = UUID.randomUUID(), legacyPhone = UUID.randomUUID();
+        UUID otherUsersPhone = UUID.randomUUID();
+        register(user, revokedPhone, revoked, "revoked-token");
+        register(user, keptPhone, kept, "kept-token");
+        register(user, legacyPhone, null, "legacy-token");
+        // Session ids are unique, but the user is still part of the match.
+        register(other, otherUsersPhone, revoked, "other-token");
+
+        int disabled = transactions.execute(tx -> devices.disableSessions(user, List.of(revoked)));
+
+        assertEquals(1, disabled);
+        assertEquals(0, activeMappings(revokedPhone));
+        assertEquals(2L, version(revokedPhone), "a queued push to the old registration can no longer be sent");
+        assertNotNull(jdbc.queryForObject("SELECT disabled_at FROM notification_devices WHERE installation_id=?",
+                java.sql.Timestamp.class, revokedPhone));
+        assertEquals(1, activeMappings(keptPhone));
+        assertEquals(1, activeMappings(legacyPhone));
+        assertEquals(1, activeMappings(otherUsersPhone));
+    }
+
+    @Test
+    void endingEverySessionDisablesEveryDeviceRegisteredBeforeIt() {
+        clean();
+        UUID user = UUID.randomUUID();
+        UUID phone = UUID.randomUUID(), legacyPhone = UUID.randomUUID(), signedInAgain = UUID.randomUUID();
+        register(user, phone, UUID.randomUUID(), "phone-token");
+        register(user, legacyPhone, null, "legacy-token");
+        register(user, signedInAgain, UUID.randomUUID(), "again-token");
+        java.time.Instant revokedAt = java.time.Instant.now().minusSeconds(60);
+        // This device registered after the revocation, with a session that started after it.
+        jdbc.update("UPDATE notification_devices SET last_registered_at=? WHERE installation_id <> ?",
+                java.sql.Timestamp.from(revokedAt.minusSeconds(60)), signedInAgain);
+
+        int disabled = transactions.execute(tx -> devices.disableAllSessions(user, revokedAt, null));
+
+        assertEquals(2, disabled);
+        assertEquals(0, activeMappings(phone));
+        assertEquals(0, activeMappings(legacyPhone), "a device with an unknown session is off when every session ends");
+        assertEquals(1, activeMappings(signedInAgain));
+    }
+
+    @Test
+    void endingEveryOtherSessionKeepsTheCurrentAndTheUnknownSessions() {
+        clean();
+        UUID user = UUID.randomUUID(), current = UUID.randomUUID();
+        UUID currentPhone = UUID.randomUUID(), otherPhone = UUID.randomUUID(), legacyPhone = UUID.randomUUID();
+        register(user, currentPhone, current, "current-token");
+        register(user, otherPhone, UUID.randomUUID(), "other-token");
+        register(user, legacyPhone, null, "legacy-token");
+
+        int disabled = transactions.execute(tx -> devices.disableAllSessions(user, java.time.Instant.now().plusSeconds(1),
+                current));
+
+        assertEquals(1, disabled);
+        assertEquals(1, activeMappings(currentPhone));
+        assertEquals(0, activeMappings(otherPhone));
+        assertEquals(1, activeMappings(legacyPhone), "the request may have come from the device with no session");
+    }
+
     private static void register(UUID user, UUID installation, String token) {
-        transactions.executeWithoutResult(tx -> devices.register(user, installation, "FCM", "ANDROID", token, "1.0"));
+        register(user, installation, null, token);
+    }
+
+    private static void register(UUID user, UUID installation, UUID session, String token) {
+        transactions.executeWithoutResult(tx -> devices.register(user, installation, session, "FCM", "ANDROID", token, "1.0"));
+    }
+
+    private static UUID sessionOf(UUID installation) {
+        return jdbc.queryForObject("SELECT session_id FROM notification_devices WHERE installation_id=?", UUID.class,
+                installation);
     }
 
     private static void clean() {

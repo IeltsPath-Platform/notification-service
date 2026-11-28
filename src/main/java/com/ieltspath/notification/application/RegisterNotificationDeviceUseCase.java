@@ -15,12 +15,13 @@ public class RegisterNotificationDeviceUseCase {
     }
 
     @Transactional
-    public void execute(UUID userId, UUID installationId, String provider, String platform, String token, String appVersion) {
+    public void execute(UUID userId, UUID installationId, UUID sessionId, String provider, String platform, String token,
+                        String appVersion) {
         if (userId == null || installationId == null || !"FCM".equals(provider) || !"ANDROID".equals(platform)
                 || token == null || token.isBlank() || token.length() > 4096
                 || appVersion != null && appVersion.length() > 128) {
             throw new IllegalArgumentException("Đăng ký thiết bị nhận thông báo không hợp lệ");
         }
-        devices.register(userId, installationId, provider, platform, token, appVersion);
+        devices.register(userId, installationId, sessionId, provider, platform, token, appVersion);
     }
 }
