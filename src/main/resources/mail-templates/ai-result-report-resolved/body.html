@@ -2,16 +2,16 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="vi">
 <head>
   <meta charset="UTF-8">
-  <title>Giám khảo đã phản hồi báo cáo kết quả AI của bạn</title>
+  <title>Giáo viên đã phản hồi báo cáo kết quả AI của bạn</title>
 </head>
 <body>
 <th:block th:replace="~{_layout :: header}"></th:block>
   <p>Xin chào <span th:text="${displayName}">bạn</span>,</p>
-  <p>Giám khảo đã xem báo cáo của bạn về kết quả AI chấm.</p>
+  <p>Giáo viên đã xem báo cáo của bạn về kết quả AI chấm.</p>
   <p><strong th:text="${outcome}">Kết quả AI được giữ nguyên.</strong></p>
   <th:block th:unless="${#strings.isEmpty(note)}">
-    <p style="margin-bottom:4px">Lời nhắn của giám khảo:</p>
-    <p style="white-space:pre-line;margin-top:0;padding:12px 16px;background:#f3f4f6;border-radius:8px" th:text="${note}">Lời nhắn của giám khảo.</p>
+    <p style="margin-bottom:4px">Lời nhắn của giáo viên:</p>
+    <p style="white-space:pre-line;margin-top:0;padding:12px 16px;background:#f3f4f6;border-radius:8px" th:text="${note}">Lời nhắn của giáo viên.</p>
   </th:block>
   <p><a th:href="${actionLink}">Xem kết quả</a></p>
   <p style="font-size:12px;color:#6b7280">Bạn có thể <a th:href="${unsubscribeLink}">tắt email học tập</a> bất cứ lúc nào.</p>

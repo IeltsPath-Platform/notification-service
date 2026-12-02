@@ -103,7 +103,7 @@ class AiResultReportResolvedInboxIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(3));
         String json = result.andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
 
-        result.andExpect(jsonPath("$[?(@.data.reportId=='%s')].title".formatted(score.reportId())).value("Giám khảo đã phản hồi báo cáo kết quả AI"))
+        result.andExpect(jsonPath("$[?(@.data.reportId=='%s')].title".formatted(score.reportId())).value("Giáo viên đã phản hồi báo cáo kết quả AI"))
                 .andExpect(jsonPath("$[?(@.data.reportId=='%s')].body".formatted(score.reportId())).value("AI chấm sai điểm, đã hoàn 3 point."))
                 .andExpect(jsonPath("$[?(@.data.reportId=='%s')].data.subjectType".formatted(score.reportId())).value("WRITING_SUBMISSION"))
                 .andExpect(jsonPath("$[?(@.data.reportId=='%s')].data.subjectId".formatted(score.reportId())).value(writing.toString()))

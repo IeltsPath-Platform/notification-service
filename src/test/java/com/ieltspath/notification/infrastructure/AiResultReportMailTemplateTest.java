@@ -27,7 +27,7 @@ class AiResultReportMailTemplateTest {
     void theMailStatesTheOutcomeTheNoteAndLinksToTheResult() {
         RenderedMail mail = render("Cô đã chấm lại bài của em.");
 
-        assertEquals("Giám khảo đã phản hồi báo cáo kết quả AI của bạn", mail.subject());
+        assertEquals("Giáo viên đã phản hồi báo cáo kết quả AI của bạn", mail.subject());
         for (String body : new String[] {mail.html(), mail.text()}) {
             assertTrue(body.contains("Nguyễn An"));
             assertTrue(body.contains("AI chấm sai điểm, đã hoàn 3 point."));
@@ -54,8 +54,8 @@ class AiResultReportMailTemplateTest {
     void aMailWithoutANoteOmitsTheNoteSection() {
         RenderedMail mail = render("");
 
-        assertFalse(mail.html().contains("Lời nhắn của giám khảo"));
-        assertFalse(mail.text().contains("Lời nhắn của giám khảo"));
+        assertFalse(mail.html().contains("Lời nhắn của giáo viên"));
+        assertFalse(mail.text().contains("Lời nhắn của giáo viên"));
         assertTrue(mail.text().contains("AI chấm sai điểm, đã hoàn 3 point."));
     }
 }

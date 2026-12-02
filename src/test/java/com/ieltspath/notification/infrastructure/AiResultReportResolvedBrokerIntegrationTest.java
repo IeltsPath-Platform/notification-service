@@ -182,7 +182,7 @@ class AiResultReportResolvedBrokerIntegrationTest {
         verify(noticePush, timeout(10_000).times(3)).pushToUser(eq(learner), pushed.capture());
         for (Map<String, Object> payload : pushed.getAllValues()) {
             assertEquals("learning.ai-result-report-resolved.v1", payload.get("eventType"));
-            assertEquals("Giám khảo đã phản hồi báo cáo kết quả AI", payload.get("title"));
+            assertEquals("Giáo viên đã phản hồi báo cáo kết quả AI", payload.get("title"));
             assertNotNull(payload.get("body"));
             assertTrue(payload.get("data") instanceof Map<?, ?>, "the push carries the reported result");
         }
@@ -195,7 +195,7 @@ class AiResultReportResolvedBrokerIntegrationTest {
         assertEquals(event.userId(), row.get("recipient_id"));
         assertEquals(event.userId(), row.get("actor_id"));
         assertEquals("learning.ai-result-report-resolved.v1", row.get("event_type"));
-        assertEquals("Giám khảo đã phản hồi báo cáo kết quả AI", row.get("title"));
+        assertEquals("Giáo viên đã phản hồi báo cáo kết quả AI", row.get("title"));
         assertEquals(expectedBody, row.get("body"));
         assertEquals(event.reportId(), row.get("report_id"));
         assertEquals(event.subjectType(), row.get("subject_type"));
@@ -214,7 +214,7 @@ class AiResultReportResolvedBrokerIntegrationTest {
         ArgumentCaptor<RenderedMail> mail = ArgumentCaptor.forClass(RenderedMail.class);
         verify(mailSender, timeout(10_000)).send(eq(email), mail.capture());
         RenderedMail sent = mail.getValue();
-        assertEquals("Giám khảo đã phản hồi báo cáo kết quả AI của bạn", sent.subject());
+        assertEquals("Giáo viên đã phản hồi báo cáo kết quả AI của bạn", sent.subject());
         String link = "https://learn.example.test/learn/results/" + attempt;
         assertTrue(sent.text().contains("AI chấm sai điểm."));
         assertFalse(sent.text().contains("đã hoàn"), "nothing was refunded");

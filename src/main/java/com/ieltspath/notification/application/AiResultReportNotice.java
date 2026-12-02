@@ -10,7 +10,7 @@ import java.util.Set;
  * The examiner's note is learner-facing text written by staff; nothing here logs it.
  */
 final class AiResultReportNotice {
-    static final String TITLE = "Giám khảo đã phản hồi báo cáo kết quả AI";
+    static final String TITLE = "Giáo viên đã phản hồi báo cáo kết quả AI";
 
     /** The learner's own list of reports, the page to open when the result itself has no address. */
     static final String REPORTS_PATH = "/submission-history?tab=ai-reports";

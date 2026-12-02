@@ -66,7 +66,7 @@ class RecordAiResultReportResolvedUseCaseTest {
                                                                                  String expectedBody) {
         Notification notice = run(event("WRITING_SUBMISSION", null, status, fault, refunded));
 
-        assertEquals("Giám khảo đã phản hồi báo cáo kết quả AI", notice.title());
+        assertEquals("Giáo viên đã phản hồi báo cáo kết quả AI", notice.title());
         assertEquals(expectedBody, notice.body());
     }
 
@@ -74,7 +74,7 @@ class RecordAiResultReportResolvedUseCaseTest {
     void aDismissedReportSaysTheResultStays() {
         Notification notice = run(event("SPEAKING_SUBMISSION", null, "DISMISSED", null, 0));
 
-        assertEquals("Giám khảo đã phản hồi báo cáo kết quả AI", notice.title());
+        assertEquals("Giáo viên đã phản hồi báo cáo kết quả AI", notice.title());
         assertEquals("Kết quả AI được giữ nguyên.", notice.body());
     }
 

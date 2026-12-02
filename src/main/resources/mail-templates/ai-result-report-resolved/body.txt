@@ -1,10 +1,10 @@
 Xin chào [(${displayName})],
 
-Giám khảo đã xem báo cáo của bạn về kết quả AI chấm.
+Giáo viên đã xem báo cáo của bạn về kết quả AI chấm.
 
 [(${outcome})]
 [# th:unless="${#strings.isEmpty(note)}"]
-Lời nhắn của giám khảo:
+Lời nhắn của giáo viên:
 [(${note})]
 [/]
 Xem kết quả: [(${actionLink})]
