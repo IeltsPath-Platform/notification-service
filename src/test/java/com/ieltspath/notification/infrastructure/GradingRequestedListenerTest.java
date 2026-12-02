@@ -35,7 +35,7 @@ class GradingRequestedListenerTest {
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
     private final RecordGradingRequestedUseCase record = mock(RecordGradingRequestedUseCase.class);
     private final NoticePushBridge socket = mock(NoticePushBridge.class);
-    private final RabbitTemplate rabbit = mock(RabbitTemplate.class);
+    private final RabbitTemplate rabbit = confirmingBroker();
     private final MessageRetry retry = new MessageRetry(rabbit, GradingRequestedMessagingConfig.RETRY_QUEUE, 2);
     private final GradingRequestedListener listener = new GradingRequestedListener(mapper, record, socket, retry);
 
@@ -83,7 +83,7 @@ class GradingRequestedListenerTest {
         Message message = delivery();
 
         listener.onGradingRequested(message);
-        verify(rabbit).send(eq(""), eq(GradingRequestedMessagingConfig.RETRY_QUEUE), eq(message));
+        verify(rabbit).send(eq(""), eq(GradingRequestedMessagingConfig.RETRY_QUEUE), eq(message), org.mockito.ArgumentMatchers.any(org.springframework.amqp.rabbit.connection.CorrelationData.class));
         assertEquals(1, MessageRetry.retries(message));
         listener.onGradingRequested(message);
 
@@ -97,5 +97,18 @@ class GradingRequestedListenerTest {
         when(record.execute(any(), anyString(), anyString())).thenThrow(new IllegalArgumentException("broken"));
         assertThrows(AmqpRejectAndDontRequeueException.class, () -> listener.onGradingRequested(delivery()));
         verifyNoInteractions(rabbit, socket);
+    }
+
+    /** A broker that confirms every retry copy, as a real one does. */
+    private static RabbitTemplate confirmingBroker() {
+        RabbitTemplate template = mock(RabbitTemplate.class);
+        org.mockito.Mockito.doAnswer(call -> {
+            org.springframework.amqp.rabbit.connection.CorrelationData correlation = call.getArgument(3);
+            correlation.getFuture().complete(new org.springframework.amqp.rabbit.connection.CorrelationData.Confirm(true, null));
+            return null;
+        }).when(template).send(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(org.springframework.amqp.core.Message.class),
+                org.mockito.ArgumentMatchers.any(org.springframework.amqp.rabbit.connection.CorrelationData.class));
+        return template;
     }
 }
