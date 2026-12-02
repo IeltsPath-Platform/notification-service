@@ -106,6 +106,8 @@ class AiResultReportMailTest {
                 AiResultReportNotice.resultPath(event("SPEAKING_SUBMISSION", id, null, "DISMISSED", null, 0, "n")));
         assertEquals("/submission-history?tab=ai-reports",
                 AiResultReportNotice.resultPath(event("ASSESSMENT_ESSAY", id, null, "DISMISSED", null, 0, "n")));
+        assertEquals("/placement/results/" + id,
+                AiResultReportNotice.resultPath(event("PLACEMENT_SPEAKING", id, id, "ACCEPTED", "SCORE", 0, "n")));
     }
 
     @Test

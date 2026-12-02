@@ -20,7 +20,8 @@ final class AiResultReportNotice {
     private static final String SCORE = "SCORE";
     private static final String FEEDBACK = "FEEDBACK";
     private static final String ASSESSMENT_ESSAY = "ASSESSMENT_ESSAY";
-    private static final Set<String> SUBJECT_TYPES = Set.of("WRITING_SUBMISSION", "SPEAKING_SUBMISSION", ASSESSMENT_ESSAY);
+    private static final String PLACEMENT_SPEAKING = "PLACEMENT_SPEAKING";
+    private static final Set<String> SUBJECT_TYPES = Set.of("WRITING_SUBMISSION", "SPEAKING_SUBMISSION", ASSESSMENT_ESSAY, PLACEMENT_SPEAKING);
 
     private AiResultReportNotice() { }
 
@@ -56,6 +57,7 @@ final class AiResultReportNotice {
             case "WRITING_SUBMISSION" -> "/practice/writing/submissions/" + event.subjectId() + "/result";
             case "SPEAKING_SUBMISSION" -> "/practice/speaking/submissions/" + event.subjectId() + "/result";
             case ASSESSMENT_ESSAY -> event.attemptId() == null ? REPORTS_PATH : "/learn/results/" + event.attemptId();
+            case PLACEMENT_SPEAKING -> "/placement/results/" + event.subjectId();
             default -> REPORTS_PATH;
         };
     }

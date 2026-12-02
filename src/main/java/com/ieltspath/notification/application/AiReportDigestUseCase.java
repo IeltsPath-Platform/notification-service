@@ -36,7 +36,7 @@ public class AiReportDigestUseCase {
     static final int MAX_NEW_PER_RUN = 200;
     static final Duration KEEP_RESOLVED = Duration.ofDays(30);
     private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final Set<String> SUBJECT_TYPES = Set.of("WRITING_SUBMISSION", "SPEAKING_SUBMISSION", "ASSESSMENT_ESSAY");
+    private static final Set<String> SUBJECT_TYPES = Set.of("WRITING_SUBMISSION", "SPEAKING_SUBMISSION", "ASSESSMENT_ESSAY", "PLACEMENT_SPEAKING");
     private static final Set<String> REASONS = Set.of("OFFENSIVE", "WRONG_SCORE", "WRONG_FEEDBACK", "OTHER");
 
     private final AiReportAlertRepository alerts;
@@ -127,6 +127,7 @@ public class AiReportDigestUseCase {
             case "WRITING_SUBMISSION" -> "Writing";
             case "SPEAKING_SUBMISSION" -> "Speaking";
             case "ASSESSMENT_ESSAY" -> "Bài thi";
+            case "PLACEMENT_SPEAKING" -> "Speaking đầu vào";
             default -> "Kết quả AI";
         };
     }

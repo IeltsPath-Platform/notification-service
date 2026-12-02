@@ -115,6 +115,8 @@ class AiReportDigestUseCaseTest {
         assertEquals("Bài thi · Nội dung không phù hợp · 2 ngày trước", AiReportDigestUseCase.line(
                 new AiReportAlertRepository.Alert(UUID.randomUUID(), "ASSESSMENT_ESSAY", "OFFENSIVE",
                         NOW.minus(Duration.ofHours(50)), NOW), NOW));
+        assertEquals("Speaking đầu vào · Điểm chưa đúng · vừa gửi", AiReportDigestUseCase.line(
+                new AiReportAlertRepository.Alert(UUID.randomUUID(), "PLACEMENT_SPEAKING", "WRONG_SCORE", NOW, NOW), NOW));
         assertEquals("Writing · Khác · 45 phút trước", AiReportDigestUseCase.line(
                 new AiReportAlertRepository.Alert(UUID.randomUUID(), "WRITING_SUBMISSION", "OTHER",
                         NOW.minus(Duration.ofMinutes(45)), NOW), NOW));
