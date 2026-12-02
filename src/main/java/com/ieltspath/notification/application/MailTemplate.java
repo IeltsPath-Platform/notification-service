@@ -20,7 +20,11 @@ public enum MailTemplate {
     RESULT_READY("result-ready", Set.of("displayName", "actionLink", "unsubscribeLink")),
     EXAMINER_DUE_SOON("examiner-due-soon", Set.of("displayName", "actionLink", "unsubscribeLink")),
     EXAMINER_NEW_JOBS("examiner-new-jobs", Set.of("displayName", "jobCount", "actionLink", "unsubscribeLink")),
-    SUBSCRIPTION_GRANTED("subscription-granted", Set.of("displayName", "endsAt"));
+    SUBSCRIPTION_GRANTED("subscription-granted", Set.of("displayName", "endsAt")),
+    EXAMINER_AI_REPORTS("examiner-ai-reports",
+            Set.of("displayName", "newCount", "overdueCount", "lines", "moreCount", "actionLink", "unsubscribeLink")),
+    AI_RESULT_REPORT_RESOLVED("ai-result-report-resolved",
+            Set.of("displayName", "outcome", "note", "actionLink", "unsubscribeLink"));
 
     private final String key;
     private final Set<String> variables;

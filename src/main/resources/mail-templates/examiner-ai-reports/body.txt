@@ -1,0 +1,11 @@
+Xin chào [(${displayName})],
+[# th:if="${newCount > 0}"]
+Có [(${newCount})] báo cáo kết quả AI mới cần xem:
+[# th:each="line : ${lines}"]- [(${line})]
+[/][# th:if="${moreCount > 0}"]Và [(${moreCount})] báo cáo khác.
+[/][/][# th:if="${overdueCount > 0}"]
+[(${overdueCount})] báo cáo đã quá hạn phản hồi.
+[/]
+Mở việc cần làm: [(${actionLink})]
+
+Bạn có thể tắt email học tập bất cứ lúc nào tại đây: [(${unsubscribeLink})]

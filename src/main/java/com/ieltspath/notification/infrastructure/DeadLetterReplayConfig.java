@@ -8,6 +8,7 @@ import com.ieltspath.events.assessment.GradingOverdueTopology;
 import com.ieltspath.events.assessment.GradingRequestedTopology;
 import com.ieltspath.events.access.SubscriptionGrantedTopology;
 import com.ieltspath.events.community.CommunityMessaging;
+import com.ieltspath.events.learning.LearningMessaging;
 import com.ieltspath.events.user.PasswordResetRequestedTopology;
 import com.ieltspath.events.user.UserMessaging;
 import com.ieltspath.events.messaging.DeadLetterReplayer;
@@ -36,6 +37,13 @@ public class DeadLetterReplayConfig {
                 new DeadLetterRoute(SubscriptionGrantedTopology.DLQ, SubscriptionGrantedTopology.QUEUE, AccessMessaging.EXCHANGE, AccessMessaging.SUBSCRIPTION_GRANTED_ROUTING_KEY),
                 new DeadLetterRoute(PasswordResetRequestedTopology.DLQ, PasswordResetRequestedTopology.QUEUE,
                         UserMessaging.EXCHANGE, UserMessaging.PASSWORD_RESET_REQUESTED_ROUTING_KEY),
+                // A replay goes through Learning's exchange with the original routing key, which both consumers of the event
+                // check; both are idempotent on the event id, so the other one ignores what it already handled.
+                new DeadLetterRoute(AiResultReportResolvedTopology.DLQ, AiResultReportResolvedTopology.QUEUE,
+                        LearningMessaging.EXCHANGE, LearningMessaging.AI_RESULT_REPORT_RESOLVED_ROUTING_KEY),
+                new DeadLetterRoute(LearningMailTopology.AI_RESULT_REPORT_RESOLVED_QUEUE + ".dlq",
+                        LearningMailTopology.AI_RESULT_REPORT_RESOLVED_QUEUE, LearningMessaging.EXCHANGE,
+                        LearningMessaging.AI_RESULT_REPORT_RESOLVED_ROUTING_KEY),
                 // Straight back to Notification's own queue: other consumers of the event must not see a replay.
                 DeadLetterRoute.toQueue(SessionRevocationMessagingConfig.DEAD_LETTER_QUEUE,
                         SessionRevocationMessagingConfig.QUEUE),

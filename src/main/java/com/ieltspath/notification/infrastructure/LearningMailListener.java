@@ -7,6 +7,8 @@ import com.ieltspath.events.assessment.GradingCompletedV1;
 import com.ieltspath.events.assessment.GradingDueSoonV1;
 import com.ieltspath.events.assessment.GradingOverdueV1;
 import com.ieltspath.events.assessment.GradingRequestedV1;
+import com.ieltspath.events.learning.AiResultReportResolvedV1;
+import com.ieltspath.events.learning.LearningMessaging;
 import com.ieltspath.events.messaging.MessageRetry;
 import com.ieltspath.events.user.UserEmailVerificationStateV1;
 import com.ieltspath.notification.application.LearningMailUseCase;
@@ -36,11 +38,15 @@ public class LearningMailListener {
 
     private final ObjectMapper mapper;
     private final LearningMailUseCase mail;
+    private final com.ieltspath.notification.application.AiReportDigestUseCase aiReports;
     private final Map<String, MessageRetry> retries = new HashMap<>();
 
-    public LearningMailListener(ObjectMapper mapper, LearningMailUseCase mail, RabbitTemplate rabbitTemplate) {
+    public LearningMailListener(ObjectMapper mapper, LearningMailUseCase mail,
+                                com.ieltspath.notification.application.AiReportDigestUseCase aiReports,
+                                RabbitTemplate rabbitTemplate) {
         this.mapper = mapper;
         this.mail = mail;
+        this.aiReports = aiReports;
         for (String queue : LearningMailTopology.QUEUES) {
             retries.put(queue, new MessageRetry(rabbitTemplate, queue + ".retry", LearningMailTopology.MAX_RETRIES));
         }
@@ -97,6 +103,38 @@ public class LearningMailListener {
         var event = parse(message, SubscriptionGrantedV1.class);
         settle(message, LearningMailTopology.SUBSCRIPTION_GRANTED_QUEUE,
                 () -> mail.subscriptionGranted(event.eventId(), event.userId(), event.endsAt()));
+    }
+
+    /**
+     * The event carries the examiner's note, so a failure is logged by type only, never with the payload. The inbox
+     * consumer refuses an event whose message id is not its event id or whose routing key is not the event's, so this one
+     * does too: a learner is not mailed about an event the inbox rejected.
+     */
+    @RabbitListener(queues = LearningMailTopology.AI_RESULT_REPORT_RESOLVED_QUEUE, containerFactory = LearningMailTopology.CONTAINER_FACTORY)
+    public void onAiResultReportResolved(Message message) {
+        var event = parse(message, AiResultReportResolvedV1.class);
+        var properties = message.getMessageProperties();
+        if (event.eventId() == null || !event.eventId().toString().equals(properties.getMessageId())
+                || !LearningMessaging.AI_RESULT_REPORT_RESOLVED_ROUTING_KEY.equals(properties.getReceivedRoutingKey())) {
+            throw new AmqpRejectAndDontRequeueException("AI result report resolved event breaks its contract");
+        }
+        settle(message, LearningMailTopology.AI_RESULT_REPORT_RESOLVED_QUEUE, () -> {
+            // Closed first: a decided report must leave the examiners' digest even if the learner's mail fails.
+            aiReports.reportResolved(event.reportId(), event.resolvedAt());
+            mail.aiResultReportResolved(event);
+        });
+    }
+
+    /** A new report waits for the examiners' next digest. The event carries no learner note. */
+    @RabbitListener(queues = LearningMailTopology.AI_RESULT_REPORT_CREATED_QUEUE, containerFactory = LearningMailTopology.CONTAINER_FACTORY)
+    public void onAiResultReportCreated(Message message) {
+        var event = parse(message, com.ieltspath.events.learning.AiResultReportCreatedV1.class);
+        var properties = message.getMessageProperties();
+        if (event.eventId() == null || !event.eventId().toString().equals(properties.getMessageId())
+                || !LearningMessaging.AI_RESULT_REPORT_CREATED_ROUTING_KEY.equals(properties.getReceivedRoutingKey())) {
+            throw new AmqpRejectAndDontRequeueException("AI result report created event breaks its contract");
+        }
+        settle(message, LearningMailTopology.AI_RESULT_REPORT_CREATED_QUEUE, () -> aiReports.reportCreated(event));
     }
 
     private <T> T parse(Message message, Class<T> type) {

@@ -2,9 +2,12 @@ package com.ieltspath.notification.infrastructure.persistence;
 
 import com.ieltspath.notification.domain.repository.NotificationRepository;
 import com.ieltspath.notification.domain.vo.Notification;
+import com.ieltspath.notification.domain.vo.NotificationData;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
@@ -18,26 +21,40 @@ public class NotificationRepositoryAdapter implements NotificationRepository {
 
     @Override
     public boolean insertIfAbsent(UUID sourceEventId, Notification n) {
+        NotificationData data = n.data();
         return jdbc.update("""
-                INSERT INTO notifications(id,source_event_id,recipient_id,actor_id,event_type,post_id,comment_id,grading_job_id,created_at)
-                SELECT ?,?,?,?,?,?,?,?,?
+                INSERT INTO notifications(id,source_event_id,recipient_id,actor_id,event_type,post_id,comment_id,grading_job_id,
+                    created_at,title,body,report_id,subject_type,subject_id,attempt_id)
+                SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?
                 WHERE NOT EXISTS (SELECT 1 FROM deleted_users WHERE user_id = ?)
                 ON CONFLICT DO NOTHING
                 """, n.id(), sourceEventId, n.recipientId(), n.actorId(), n.eventType(), n.postId(), n.commentId(),
-                n.gradingJobId(), Timestamp.from(n.createdAt()), n.recipientId()) > 0;
+                n.gradingJobId(), Timestamp.from(n.createdAt()), n.title(), n.body(),
+                data == null ? null : data.reportId(), data == null ? null : data.subjectType(),
+                data == null ? null : data.subjectId(), data == null ? null : data.attemptId(), n.recipientId()) > 0;
     }
 
     @Override
     public List<Notification> findByRecipient(UUID recipientId, int size, long offset) {
         return jdbc.query("""
-                SELECT id,actor_id,recipient_id,event_type,post_id,comment_id,grading_job_id,created_at,read_at
+                SELECT id,actor_id,recipient_id,event_type,post_id,comment_id,grading_job_id,created_at,read_at,
+                    title,body,report_id,subject_type,subject_id,attempt_id
                 FROM notifications WHERE recipient_id=? ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?
                 """, (rs, row) -> new Notification(rs.getObject("id", UUID.class), rs.getObject("actor_id", UUID.class),
                 rs.getObject("recipient_id", UUID.class), rs.getString("event_type"), rs.getObject("post_id", UUID.class),
                 rs.getObject("comment_id", UUID.class), rs.getObject("grading_job_id", UUID.class),
                 rs.getTimestamp("created_at").toInstant(),
-                rs.getTimestamp("read_at") == null ? null : rs.getTimestamp("read_at").toInstant()),
+                rs.getTimestamp("read_at") == null ? null : rs.getTimestamp("read_at").toInstant(),
+                rs.getString("title"), rs.getString("body"), dataOf(rs)),
                 recipientId, size, offset);
+    }
+
+    /** The reported result of a notice that has one; every other notice has no report id. */
+    private static NotificationData dataOf(ResultSet rs) throws SQLException {
+        UUID reportId = rs.getObject("report_id", UUID.class);
+        if (reportId == null) return null;
+        return new NotificationData(reportId, rs.getString("subject_type"), rs.getObject("subject_id", UUID.class),
+                rs.getObject("attempt_id", UUID.class));
     }
 
     @Override
