@@ -4,6 +4,7 @@ import com.ieltspath.events.access.AccessMessaging;
 import com.ieltspath.events.assessment.AssessmentMessaging;
 import com.ieltspath.events.assessment.GradingCompletedTopology;
 import com.ieltspath.events.assessment.GradingDueSoonTopology;
+import com.ieltspath.events.assessment.GradingExpiryTopology;
 import com.ieltspath.events.assessment.GradingOverdueTopology;
 import com.ieltspath.events.assessment.GradingRequestedTopology;
 import com.ieltspath.events.access.SubscriptionGrantedTopology;
@@ -32,6 +33,7 @@ public class DeadLetterReplayConfig {
                 new DeadLetterRoute(GradingCompletedTopology.DLQ, GradingCompletedTopology.QUEUE, AssessmentMessaging.EXCHANGE, AssessmentMessaging.GRADING_COMPLETED_ROUTING_KEY),
                 new DeadLetterRoute(GradingRequestedTopology.DLQ, GradingRequestedTopology.QUEUE, AssessmentMessaging.EXCHANGE, AssessmentMessaging.GRADING_REQUESTED_ROUTING_KEY),
                 new DeadLetterRoute(GradingOverdueTopology.DLQ, GradingOverdueTopology.QUEUE, AssessmentMessaging.EXCHANGE, AssessmentMessaging.GRADING_OVERDUE_ROUTING_KEY),
+                new DeadLetterRoute(GradingExpiryTopology.DLQ, GradingExpiryTopology.QUEUE, AssessmentMessaging.EXCHANGE, AssessmentMessaging.GRADING_EXPIRY_ROUTING_KEY),
                 new DeadLetterRoute(GradingDueSoonTopology.DLQ, GradingDueSoonTopology.QUEUE, AssessmentMessaging.EXCHANGE, AssessmentMessaging.GRADING_DUE_SOON_ROUTING_KEY),
                 new DeadLetterRoute(SubscriptionGrantedTopology.DLQ, SubscriptionGrantedTopology.QUEUE, AccessMessaging.EXCHANGE, AccessMessaging.SUBSCRIPTION_GRANTED_ROUTING_KEY),
                 new DeadLetterRoute(PasswordResetRequestedTopology.DLQ, PasswordResetRequestedTopology.QUEUE,
