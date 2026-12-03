@@ -113,11 +113,13 @@ class NotificationSecurityTest {
     @Test void unsupportedPreferenceTypeReturnsBadRequest() throws Exception {
         UUID owner=UUID.randomUUID();
         when(users.requireCurrentUser()).thenReturn(new CurrentUser(owner, Set.of(CanonicalRoles.CUSTOMER)));
-        when(preferences.update(owner,"community.unknown.v1",false)).thenThrow(new IllegalArgumentException("Unsupported notification event type"));
+        when(preferences.update(owner,"community.unknown.v1",false)).thenThrow(new IllegalArgumentException("Loại thông báo này không còn được hỗ trợ, vui lòng tải lại trang cài đặt"));
         mvc.perform(put("/api/notifications/preferences/community.unknown.v1")
                         .with(jwt().jwt(token -> token.subject(owner.toString()).claim("roles",List.of("CUSTOMER"))))
                         .contentType("application/json").content("{\"enabled\":false}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.message")
+                        .value("Loại thông báo này không còn được hỗ trợ, vui lòng tải lại trang cài đặt"));
         verify(preferences).update(owner,"community.unknown.v1",false);
     }
 
@@ -156,7 +158,8 @@ class NotificationSecurityTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Bad Request"))
-                .andExpect(jsonPath("$.message").value("Invalid value for id"));
+                .andExpect(jsonPath("$.message").value("Giá trị gửi lên không hợp lệ"))
+                .andExpect(jsonPath("$.details.parameter").value("id"));
     }
 
     @Test void listWithMalformedPageReturnsBadRequest() throws Exception {
@@ -166,7 +169,8 @@ class NotificationSecurityTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Bad Request"))
-                .andExpect(jsonPath("$.message").value("Invalid value for page"));
+                .andExpect(jsonPath("$.message").value("Giá trị gửi lên không hợp lệ"))
+                .andExpect(jsonPath("$.details.parameter").value("page"));
     }
 
     @Test void unsupportedMediaTypeReturnsUnsupportedMediaType() throws Exception {

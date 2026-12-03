@@ -63,7 +63,7 @@ class NotificationReadIntegrationTest {
     void migrationAllowsPreferencesForEveryCurrentlyStoredNotificationType() {
         UUID recipient = UUID.randomUUID();
         NotificationPreferenceService preferences = new NotificationPreferenceService(new NotificationPreferenceRepositoryAdapter(jdbc));
-        for (String eventType : com.ieltspath.notification.application.NotificationEventTypes.ORDERED) {
+        for (String eventType : com.ieltspath.notification.application.NotificationEventTypes.ALL) {
             preferences.update(recipient, eventType, false);
         }
         org.junit.jupiter.api.Assertions.assertEquals(com.ieltspath.notification.application.NotificationEventTypes.ORDERED.size(),
@@ -91,7 +91,7 @@ class NotificationReadIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Not Found"))
-                .andExpect(jsonPath("$.message").value("Notification not found"));
+                .andExpect(jsonPath("$.message").value("Không tìm thấy thông báo"));
     }
 
     @Test
@@ -112,7 +112,7 @@ class NotificationReadIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Not Found"))
-                .andExpect(jsonPath("$.message").value("Notification not found"));
+                .andExpect(jsonPath("$.message").value("Không tìm thấy thông báo"));
     }
 
     @Test
