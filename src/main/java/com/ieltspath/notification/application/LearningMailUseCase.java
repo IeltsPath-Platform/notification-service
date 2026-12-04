@@ -1,5 +1,6 @@
 package com.ieltspath.notification.application;
 
+import com.ieltspath.events.learning.AiResultReportResolvedV1;
 import com.ieltspath.events.user.UserEmailVerificationStateV1;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -64,6 +65,18 @@ public class LearningMailUseCase {
         learner(MailTemplate.RESULT_READY, eventId, userId, "/overview?tab=detailed-stats");
     }
 
+    /**
+     * The answer of an examiner to a learner's report of an AI result: the outcome, the examiner's note and a link to the
+     * reported result. The note is text staff wrote for this learner; it goes to the template, which escapes it in HTML,
+     * and is never logged.
+     */
+    public void aiResultReportResolved(AiResultReportResolvedV1 event) {
+        AiResultReportNotice.require(event);
+        String note = event.resolutionNote() == null ? "" : event.resolutionNote().strip();
+        learner(MailTemplate.AI_RESULT_REPORT_RESOLVED, event.eventId(), event.userId(),
+                AiResultReportNotice.resultPath(event), Map.of("outcome", AiResultReportNotice.body(event), "note", note));
+    }
+
     /** Billing notice: sent regardless of the learning switch, since it confirms a change to access. */
     public void subscriptionGranted(UUID eventId, UUID userId, Instant endsAt) {
         if (eventId == null || userId == null || endsAt == null) {
@@ -122,6 +135,16 @@ public class LearningMailUseCase {
         return sent;
     }
 
+    /**
+     * Sends one digest of learners' reports of AI results to an examiner through the learning-mail path (address, mail
+     * switch, daily cap, opt-out link). True when it went out; false when the examiner cannot be mailed, the same digest
+     * already went out, or the daily cap held it back.
+     */
+    public boolean sendAiReportDigest(UUID digestId, UUID examinerId, Map<String, Object> model) {
+        return examiner(MailTemplate.EXAMINER_AI_REPORTS, digestId, examinerId, "/examiner/work-items", model)
+                == Delivery.SENT;
+    }
+
     private void restoreExaminerJobs(UUID examinerId, List<UUID> jobs, Instant now) {
         for (UUID gradingJobId : jobs) {
             repository.addPendingExaminerJob(gradingJobId, examinerId, now);
@@ -132,8 +155,12 @@ public class LearningMailUseCase {
     private enum Delivery { SENT, DROPPED, HELD }
 
     private void learner(MailTemplate template, UUID eventId, UUID userId, String path) {
+        learner(template, eventId, userId, path, Map.of());
+    }
+
+    private void learner(MailTemplate template, UUID eventId, UUID userId, String path, Map<String, Object> extra) {
         if (eventId == null || userId == null) throw new IllegalArgumentException("Learning mail event is invalid");
-        examiner(template, eventId, userId, path, Map.of());
+        examiner(template, eventId, userId, path, extra);
     }
 
     /**

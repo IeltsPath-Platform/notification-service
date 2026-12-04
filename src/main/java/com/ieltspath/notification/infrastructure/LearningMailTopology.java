@@ -2,6 +2,7 @@ package com.ieltspath.notification.infrastructure;
 
 import com.ieltspath.events.access.AccessMessaging;
 import com.ieltspath.events.assessment.AssessmentMessaging;
+import com.ieltspath.events.learning.LearningMessaging;
 import com.ieltspath.events.messaging.RetryTopology;
 import com.ieltspath.events.user.UserMessaging;
 import com.ieltspath.events.user.UserEmailVerificationStateV1;
@@ -24,9 +25,12 @@ public final class LearningMailTopology {
     public static final String GRADING_REQUESTED_QUEUE = "notification.learning-grading-requested.v1";
     public static final String ASSESSMENT_COMPLETED_QUEUE = "notification.learning-assessment-completed.v1";
     public static final String SUBSCRIPTION_GRANTED_QUEUE = "notification.learning-subscription-granted.v1";
+    public static final String AI_RESULT_REPORT_RESOLVED_QUEUE = "notification.learning-ai-result-report-resolved.v1";
+    public static final String AI_RESULT_REPORT_CREATED_QUEUE = "notification.learning-ai-result-report-created.v1";
 
     public static final List<String> QUEUES = List.of(CONTACT_QUEUE, GRADING_COMPLETED_QUEUE, GRADING_OVERDUE_QUEUE,
-            GRADING_DUE_SOON_QUEUE, GRADING_REQUESTED_QUEUE, ASSESSMENT_COMPLETED_QUEUE, SUBSCRIPTION_GRANTED_QUEUE);
+            GRADING_DUE_SOON_QUEUE, GRADING_REQUESTED_QUEUE, ASSESSMENT_COMPLETED_QUEUE, SUBSCRIPTION_GRANTED_QUEUE,
+            AI_RESULT_REPORT_RESOLVED_QUEUE, AI_RESULT_REPORT_CREATED_QUEUE);
 
     public static final String CONTAINER_FACTORY = "learningMailListenerContainerFactory";
     public static final int MAX_RETRIES = 5;
@@ -44,6 +48,10 @@ public final class LearningMailTopology {
         all.addAll(bind(GRADING_REQUESTED_QUEUE, AssessmentMessaging.EXCHANGE, AssessmentMessaging.GRADING_REQUESTED_ROUTING_KEY));
         all.addAll(bind(ASSESSMENT_COMPLETED_QUEUE, AssessmentMessaging.EXCHANGE, AssessmentMessaging.COMPLETED_ROUTING_KEY));
         all.addAll(bind(SUBSCRIPTION_GRANTED_QUEUE, AccessMessaging.EXCHANGE, AccessMessaging.SUBSCRIPTION_GRANTED_ROUTING_KEY));
+        all.addAll(bind(AI_RESULT_REPORT_RESOLVED_QUEUE, LearningMessaging.EXCHANGE,
+                LearningMessaging.AI_RESULT_REPORT_RESOLVED_ROUTING_KEY));
+        all.addAll(bind(AI_RESULT_REPORT_CREATED_QUEUE, LearningMessaging.EXCHANGE,
+                LearningMessaging.AI_RESULT_REPORT_CREATED_ROUTING_KEY));
         return new Declarables(all);
     }
 

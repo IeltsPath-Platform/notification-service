@@ -51,6 +51,15 @@ class MailTemplatePreviewTest {
                     Map.of("displayName", "Nguyễn An", "actionLink", LINK, "unsubscribeLink", UNSUBSCRIBE);
             case EXAMINER_NEW_JOBS ->
                     Map.of("displayName", "Cô Lan", "jobCount", 3, "actionLink", LINK, "unsubscribeLink", UNSUBSCRIBE);
+            case EXAMINER_AI_REPORTS ->
+                    Map.of("displayName", "Cô Lan", "newCount", 2, "overdueCount", 1L,
+                            "lines", java.util.List.of("Writing · Điểm chưa đúng · 2 giờ trước",
+                                    "Speaking · Nhận xét chưa đúng · 20 phút trước"),
+                            "moreCount", 0, "actionLink", LINK, "unsubscribeLink", UNSUBSCRIBE);
+            case AI_RESULT_REPORT_RESOLVED ->
+                    Map.of("displayName", "Nguyễn An", "outcome", "AI chấm sai điểm, đã hoàn 3 point.",
+                            "note", "Cô đã chấm lại bài của em.\nBand Task Response nên là 6.0.",
+                            "actionLink", LINK, "unsubscribeLink", UNSUBSCRIBE);
         };
     }
 }

@@ -4,6 +4,10 @@ server:
 spring:
   application:
     name: notification-service
+  rabbitmq:
+    # A retry copy is confirmed by the broker before the original message is acknowledged (MessageRetry), so the template
+    # must have publisher confirms on whether or not the config server is reachable.
+    publisher-confirm-type: correlated
   config:
     import:
       - optional:configserver:${SPRING_CLOUD_CONFIG_URI:http://localhost:8888}

@@ -1,0 +1,12 @@
+Xin chào [(${displayName})],
+
+Giáo viên đã xem báo cáo của bạn về kết quả AI chấm.
+
+[(${outcome})]
+[# th:unless="${#strings.isEmpty(note)}"]
+Lời nhắn của giáo viên:
+[(${note})]
+[/]
+Xem kết quả: [(${actionLink})]
+
+Bạn có thể tắt email học tập bất cứ lúc nào tại đây: [(${unsubscribeLink})]

@@ -91,7 +91,8 @@ public final class FcmPushSender implements PushSender, AutoCloseable {
         }
     }
 
-    private Map<String, String> payload(Notification notification) {
+    /** The data a tap on the push needs: what happened and, for a reported AI result, which result to open. */
+    static Map<String, String> payload(Notification notification) {
         Map<String, String> data = new HashMap<>();
         data.put("notificationId", notification.id().toString());
         data.put("eventType", notification.eventType());
@@ -99,6 +100,13 @@ public final class FcmPushSender implements PushSender, AutoCloseable {
         if (notification.postId() != null) data.put("postId", notification.postId().toString());
         if (notification.commentId() != null) data.put("commentId", notification.commentId().toString());
         if (notification.gradingJobId() != null) data.put("gradingJobId", notification.gradingJobId().toString());
+        var result = notification.data();
+        if (result != null) {
+            if (result.reportId() != null) data.put("reportId", result.reportId().toString());
+            if (result.subjectType() != null) data.put("subjectType", result.subjectType());
+            if (result.subjectId() != null) data.put("subjectId", result.subjectId().toString());
+            if (result.attemptId() != null) data.put("attemptId", result.attemptId().toString());
+        }
         return data;
     }
 

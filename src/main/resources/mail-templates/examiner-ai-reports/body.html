@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Báo cáo kết quả AI đang chờ giám khảo</title>
+</head>
+<body>
+<th:block th:replace="~{_layout :: header}"></th:block>
+  <p>Xin chào <span th:text="${displayName}">bạn</span>,</p>
+  <th:block th:if="${newCount > 0}">
+    <p>Có <strong th:text="${newCount}">2</strong> báo cáo kết quả AI mới cần xem:</p>
+    <ul>
+      <li th:each="line : ${lines}" th:text="${line}">Writing · Điểm chưa đúng · 2 giờ trước</li>
+    </ul>
+    <p th:if="${moreCount > 0}">Và <span th:text="${moreCount}">3</span> báo cáo khác.</p>
+  </th:block>
+  <p th:if="${overdueCount > 0}"><strong th:text="${overdueCount}">1</strong> báo cáo đã quá hạn phản hồi.</p>
+  <p><a th:href="${actionLink}">Mở việc cần làm</a></p>
+  <p style="font-size:12px;color:#6b7280">Bạn có thể <a th:href="${unsubscribeLink}">tắt email học tập</a> bất cứ lúc nào.</p>
+<th:block th:replace="~{_layout :: footer}"></th:block>
+</body>
+</html>

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -46,7 +47,7 @@ public class MailDeliveryRepositoryAdapter implements MailDeliveryRepository {
                 )
                 ORDER BY slots.slot LIMIT 1
                 ON CONFLICT DO NOTHING
-                """, userId, date, eventId, template, reservedAt, userId, date) > 0;
+                """, userId, date, eventId, template, Timestamp.from(reservedAt), userId, date) > 0;
     }
 
     @Override

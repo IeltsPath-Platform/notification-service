@@ -7,19 +7,32 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 
-/** Sends the examiners' hourly digest of new grading jobs. */
+/** Sends the examiners' hourly digests: new grading jobs, and learners' reports of AI results. */
 @Component
 @ConditionalOnExpression(LearningMailGate.EXPRESSION)
 public class LearningMailScheduler {
     private final LearningMailUseCase mail;
+    private final com.ieltspath.notification.application.AiReportDigestUseCase aiReports;
 
-    public LearningMailScheduler(LearningMailUseCase mail) {
+    public LearningMailScheduler(LearningMailUseCase mail,
+                                 com.ieltspath.notification.application.AiReportDigestUseCase aiReports) {
         this.mail = mail;
+        this.aiReports = aiReports;
     }
 
     @Scheduled(fixedDelayString = "${notification.mail.examiner-digest-interval:PT1H}",
             initialDelayString = "${notification.mail.examiner-digest-initial-delay:PT5M}")
     public void flushExaminerDigests() {
         mail.flushExaminerDigests(Instant.now());
+    }
+
+    /**
+     * Safe with several instances: new reports are claimed by one update, and every digest has a fixed id per examiner
+     * and hour (or day), which the delivery log accepts once. The examiner list is read outside any transaction.
+     */
+    @Scheduled(fixedDelayString = "${notification.mail.ai-report-digest-interval:PT1H}",
+            initialDelayString = "${notification.mail.ai-report-digest-initial-delay:PT6M}")
+    public void flushAiReportDigests() {
+        aiReports.flush(Instant.now());
     }
 }
