@@ -17,6 +17,7 @@ public record PushCopy(String title, String body) {
             case NotificationEventTypes.GRADING_COMPLETED -> new PushCopy("Bài của bạn đã được chấm", "Giám khảo đã chấm xong, mở IELTSPath để xem điểm và nhận xét.");
             case NotificationEventTypes.RESULT_READY -> new PushCopy("Đã có kết quả bài thi", "Kết quả bài thi của bạn đã sẵn sàng.");
             case NotificationEventTypes.GRADING_OVERDUE -> new PushCopy("Bài chấm đang chậm", "Bài làm đang được chấm chậm hơn dự kiến.");
+            case NotificationEventTypes.GRADING_CANCELLED -> new PushCopy("Yêu cầu chấm đã bị hủy", "Giám khảo không chấm kịp, lượt chấm đã được hoàn lại cho bạn.");
             case NotificationEventTypes.GRADING_REQUESTED -> new PushCopy("Có bài mới cần chấm", "Một bài làm vừa được giao cho bạn chấm.");
             case NotificationEventTypes.GRADING_DUE_SOON -> new PushCopy("Bài chấm sắp đến hạn", "Một bài bạn đang chấm sắp hết hạn.");
             case NotificationEventTypes.SUBSCRIPTION_GRANTED -> new PushCopy("Gói học đã được kích hoạt", "Bạn đã có quyền truy cập nội dung của gói vừa mua.");
