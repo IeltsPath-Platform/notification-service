@@ -32,7 +32,7 @@ public final class LearningMailTopology {
             GRADING_DUE_SOON_QUEUE, GRADING_REQUESTED_QUEUE, ASSESSMENT_COMPLETED_QUEUE, SUBSCRIPTION_GRANTED_QUEUE,
             AI_RESULT_REPORT_RESOLVED_QUEUE, AI_RESULT_REPORT_CREATED_QUEUE);
 
-    public static final String CONTAINER_FACTORY = "learningMailListenerContainerFactory";
+    public static final String CONTAINER_FACTORY = ListenerContainerConfig.CONTAINER_FACTORY;
     public static final int MAX_RETRIES = 5;
     public static final long RETRY_DELAY_MS = 30_000L;
 
