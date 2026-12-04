@@ -4,8 +4,6 @@ import com.ieltspath.events.access.AccessMessaging;
 import com.ieltspath.events.access.SubscriptionGrantedTopology;
 import com.ieltspath.events.messaging.MessageRetry;
 import org.springframework.amqp.core.Declarables;
-import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory;
-import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,7 +18,7 @@ public class SubscriptionGrantedMessagingConfig {
     public static final String QUEUE = SubscriptionGrantedTopology.QUEUE;
     public static final String RETRY_QUEUE = SubscriptionGrantedTopology.RETRY_QUEUE;
     public static final String DLQ = SubscriptionGrantedTopology.DLQ;
-    public static final String CONTAINER_FACTORY = "subscriptionGrantedListenerContainerFactory";
+    public static final String CONTAINER_FACTORY = ListenerContainerConfig.CONTAINER_FACTORY;
     public static final String RETRY = "subscriptionGrantedRetry";
     public static final long RETRY_DELAY_MS = SubscriptionGrantedTopology.RETRY_DELAY_MS;
     public static final int MAX_RETRIES = SubscriptionGrantedTopology.MAX_RETRIES;
@@ -29,15 +27,6 @@ public class SubscriptionGrantedMessagingConfig {
     @Bean
     Declarables subscriptionGrantedNoticeTopology() {
         return SubscriptionGrantedTopology.declarables(AccessMessaging.EXCHANGE);
-    }
-
-    /** A refused message is dead-lettered, never put back on the queue where it would be redelivered at once. */
-    @Bean(CONTAINER_FACTORY)
-    SimpleRabbitListenerContainerFactory subscriptionGrantedListenerContainerFactory(ConnectionFactory connectionFactory) {
-        SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
-        factory.setConnectionFactory(connectionFactory);
-        factory.setDefaultRequeueRejected(false);
-        return factory;
     }
 
     @Bean(RETRY)
