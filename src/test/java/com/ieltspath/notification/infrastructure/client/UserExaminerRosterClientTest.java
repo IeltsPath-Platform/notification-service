@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ieltspath.commonresilience.ResilientCall;
 import com.ieltspath.commonsecurity.config.InternalJwtProperties;
+import com.ieltspath.commonsecurity.jwt.ServiceTokenIssuer;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -47,8 +48,8 @@ class UserExaminerRosterClientTest {
                     assertEquals(300, claims.get("exp").asLong() - claims.get("iat").asLong());
                 })
                 .andRespond(withSuccess("[\"" + first + "\",\"" + second + "\"]", MediaType.APPLICATION_JSON));
-        var client = new UserExaminerRosterClient(builder.build(), ResilientCall.isolatedDefault(), properties,
-                Clock.fixed(NOW, ZoneOffset.UTC));
+        var client = new UserExaminerRosterClient(builder.build(), ResilientCall.isolatedDefault(),
+                new ServiceTokenIssuer(properties, Clock.fixed(NOW, ZoneOffset.UTC)));
 
         assertEquals(List.of(first, second), client.activeExaminerIds());
         server.verify();
@@ -60,8 +61,8 @@ class UserExaminerRosterClientTest {
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
         server.expect(org.springframework.test.web.client.ExpectedCount.manyTimes(),
                 requestTo("http://user-service/internal/users/examiner-ids")).andRespond(withServerError());
-        var client = new UserExaminerRosterClient(builder.build(), ResilientCall.isolatedDefault(), properties,
-                Clock.fixed(NOW, ZoneOffset.UTC));
+        var client = new UserExaminerRosterClient(builder.build(), ResilientCall.isolatedDefault(),
+                new ServiceTokenIssuer(properties, Clock.fixed(NOW, ZoneOffset.UTC)));
 
         assertThrows(RuntimeException.class, client::activeExaminerIds);
     }
