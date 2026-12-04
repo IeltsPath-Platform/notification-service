@@ -35,6 +35,6 @@ public class NotificationPreferenceService {
 
     private void requireEventType(String eventType) {
         if (!NotificationEventTypes.ALL.contains(eventType))
-            throw new IllegalArgumentException("Unsupported notification event type");
+            throw new IllegalArgumentException("Loại thông báo này không còn được hỗ trợ, vui lòng tải lại trang cài đặt");
     }
 }

@@ -36,7 +36,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
     ResponseEntity<ErrorResponse> notFound(Exception e, HttpServletRequest r) {
-        String message = e.getMessage() != null && !e.getMessage().isBlank() ? e.getMessage() : "Resource not found";
+        String message = e.getMessage() != null && !e.getMessage().isBlank() ? e.getMessage() : "Không tìm thấy dữ liệu được yêu cầu";
         return error(HttpStatus.NOT_FOUND, message, r, null);
     }
 
@@ -55,7 +55,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<ErrorResponse> forbidden(Exception e, HttpServletRequest r) {
-        return error(HttpStatus.FORBIDDEN, "Forbidden", r, null);
+        return error(HttpStatus.FORBIDDEN, "Bạn không có quyền thực hiện thao tác này", r, null);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -68,22 +68,22 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     ResponseEntity<ErrorResponse> typeMismatch(MethodArgumentTypeMismatchException e, HttpServletRequest r) {
         String name = e.getName() != null && !e.getName().isBlank() ? e.getName() : "parameter";
-        return error(HttpStatus.BAD_REQUEST, "Invalid value for " + name, r, null);
+        return error(HttpStatus.BAD_REQUEST, "Giá trị gửi lên không hợp lệ", r, Map.of("parameter", name));
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
     ResponseEntity<ErrorResponse> constraintViolation(ConstraintViolationException e, HttpServletRequest r) {
-        return error(HttpStatus.BAD_REQUEST, "Constraint violation", r, null);
+        return error(HttpStatus.BAD_REQUEST, "Dữ liệu gửi lên không hợp lệ", r, null);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ErrorResponse> unreadableRequest(HttpMessageNotReadableException e, HttpServletRequest r) {
-        return error(HttpStatus.BAD_REQUEST, "Request body contains an invalid or unreadable value", r, null);
+        return error(HttpStatus.BAD_REQUEST, "Nội dung gửi lên không đọc được, vui lòng kiểm tra lại", r, null);
     }
 
     @ExceptionHandler(org.springframework.web.bind.MissingServletRequestParameterException.class)
     ResponseEntity<ErrorResponse> missingParam(org.springframework.web.bind.MissingServletRequestParameterException e, HttpServletRequest r) {
-        return error(HttpStatus.BAD_REQUEST, "Required parameter is missing: " + e.getParameterName(), r, null);
+        return error(HttpStatus.BAD_REQUEST, "Thiếu thông tin bắt buộc trong yêu cầu", r, Map.of("parameter", e.getParameterName()));
     }
 
     @ExceptionHandler(org.springframework.web.HttpMediaTypeNotSupportedException.class)
@@ -117,7 +117,7 @@ public class GlobalExceptionHandler {
     }
     @ExceptionHandler(Exception.class)
     ResponseEntity<ErrorResponse> unexpected(Exception e, HttpServletRequest r) {
-        return error(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected system error", r, null);
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, "Hệ thống gặp lỗi, vui lòng thử lại sau", r, null);
     }
 
     private ResponseEntity<ErrorResponse> error(
@@ -126,11 +126,18 @@ public class GlobalExceptionHandler {
             HttpServletRequest request,
             Map<String, String> details
     ) {
+        // Safety net required for every service: a message without Vietnamese letters is replaced by the generic
+        // Vietnamese sentence for its status, and the original is logged for developers.
+        String userFacing = com.ieltspath.commonsecurity.error.VietnameseErrorMessages.userFacing(status.value(), message);
+        if (!userFacing.equals(message)) {
+            log.info("Replaced a non-Vietnamese error message status={} path={} original={}",
+                    status.value(), request.getRequestURI(), message);
+        }
         ErrorResponse response = new ErrorResponse(
                 LocalDateTime.now(),
                 status.value(),
                 status.getReasonPhrase(),
-                message,
+                userFacing,
                 request.getRequestURI(),
                 details
         );

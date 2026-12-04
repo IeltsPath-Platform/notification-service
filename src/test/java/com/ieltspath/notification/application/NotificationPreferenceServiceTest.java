@@ -20,6 +20,16 @@ class NotificationPreferenceServiceTest {
         verify(repository).save(owner,CommunityEventTypes.COMMENT_MENTIONED,false);
     }
 
+    @Test void commentSwitchesAreNoLongerListedSinceCommunityHasNoComments() {
+        when(repository.findAll(any())).thenReturn(java.util.Map.of());
+        var listed = service.list(UUID.randomUUID()).stream().map(NotificationPreference::eventType).toList();
+        org.junit.jupiter.api.Assertions.assertFalse(listed.contains(CommunityEventTypes.POST_COMMENTED));
+        org.junit.jupiter.api.Assertions.assertFalse(listed.contains(CommunityEventTypes.COMMENT_REPLIED));
+        org.junit.jupiter.api.Assertions.assertFalse(listed.contains(CommunityEventTypes.COMMENT_MENTIONED));
+        org.junit.jupiter.api.Assertions.assertTrue(listed.contains(CommunityEventTypes.POST_REACTED));
+        org.junit.jupiter.api.Assertions.assertTrue(listed.contains(CommunityEventTypes.USER_FOLLOWED));
+    }
+
     @Test void rejectsUnknownEventTypeWithoutWriting() {
         assertThrows(IllegalArgumentException.class,()->service.update(UUID.randomUUID(),"community.unknown.v1",false));
         verifyNoInteractions(repository);

@@ -20,7 +20,7 @@ public class NotificationInboxUseCase {
 
     @Transactional(readOnly = true)
     public List<Notification> list(UUID recipientId, int page, int size) {
-        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) throw new IllegalArgumentException("Invalid page or size");
+        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) throw new IllegalArgumentException("Số trang hoặc số mục mỗi trang không hợp lệ");
         return notifications.findByRecipient(recipientId, size, (long) page * size);
     }
 
