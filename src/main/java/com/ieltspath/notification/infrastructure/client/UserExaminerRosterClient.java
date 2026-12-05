@@ -1,6 +1,7 @@
 package com.ieltspath.notification.infrastructure.client;
 
 import com.ieltspath.commonresilience.CallKind;
+import com.ieltspath.commonresilience.DownstreamRequestFactory;
 import com.ieltspath.commonresilience.ResilientCall;
 import com.ieltspath.commonsecurity.jwt.ServiceTokenIssuer;
 import com.ieltspath.notification.application.ExaminerRoster;
@@ -8,11 +9,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -44,9 +43,7 @@ public class UserExaminerRosterClient implements ExaminerRoster {
     }
 
     private static RestClient client(RestClient.Builder builder, String userBaseUrl) {
-        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(Duration.ofSeconds(2));
-        requestFactory.setReadTimeout(Duration.ofSeconds(5));
+        var requestFactory = DownstreamRequestFactory.create();
         return builder.requestFactory(requestFactory).baseUrl(userBaseUrl).build();
     }
 
