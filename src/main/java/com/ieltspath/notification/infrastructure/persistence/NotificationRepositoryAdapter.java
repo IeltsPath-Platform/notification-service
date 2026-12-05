@@ -50,7 +50,7 @@ public class NotificationRepositoryAdapter implements NotificationRepository {
     }
 
     /** The reported result of a notice that has one; every other notice has no report id. */
-    private static NotificationData dataOf(ResultSet rs) throws SQLException {
+    static NotificationData dataOf(ResultSet rs) throws SQLException {
         UUID reportId = rs.getObject("report_id", UUID.class);
         if (reportId == null) return null;
         return new NotificationData(reportId, rs.getString("subject_type"), rs.getObject("subject_id", UUID.class),

@@ -106,7 +106,8 @@ public class PushDeliveryRepositoryAdapter implements PushDeliveryRepository {
         List<PushSendSnapshot> snapshots = jdbc.query("""
                 SELECT d.id AS delivery_id,d.notification_id,d.recipient_id,d.device_id,d.registration_version,
                     d.attempt_count,d.claim_id,d.expires_at,n.actor_id,n.event_type,n.post_id,n.comment_id,n.grading_job_id,
-                    n.created_at,n.read_at,device.token,device.token_hash
+                    n.created_at,n.read_at,n.title,n.body,n.report_id,n.subject_type,n.subject_id,n.attempt_id,
+                    device.token,device.token_hash
                 FROM notification_push_deliveries d
                 JOIN notification_devices device ON device.id=d.device_id
                 JOIN notifications n ON n.id=d.notification_id
@@ -118,7 +119,8 @@ public class PushDeliveryRepositoryAdapter implements PushDeliveryRepository {
                     rs.getString("event_type"), rs.getObject("post_id", UUID.class),
                     rs.getObject("comment_id", UUID.class), rs.getObject("grading_job_id", UUID.class),
                     rs.getTimestamp("created_at").toInstant(),
-                    rs.getTimestamp("read_at") == null ? null : rs.getTimestamp("read_at").toInstant());
+                    rs.getTimestamp("read_at") == null ? null : rs.getTimestamp("read_at").toInstant(),
+                    rs.getString("title"), rs.getString("body"), NotificationRepositoryAdapter.dataOf(rs));
             PushDeliveryJob current = new PushDeliveryJob(rs.getObject("delivery_id", UUID.class),
                     rs.getObject("notification_id", UUID.class), rs.getObject("recipient_id", UUID.class),
                     rs.getObject("device_id", UUID.class), rs.getLong("registration_version"),
