@@ -3,9 +3,13 @@ package com.ieltspath.notification.infrastructure;
 import com.ieltspath.events.access.AccessMessaging;
 import com.ieltspath.events.access.SubscriptionGrantedTopology;
 import com.ieltspath.events.messaging.DeadLetterReplayer;
+import com.ieltspath.events.messaging.DeadLetterRoute;
 import com.ieltspath.events.messaging.ReplayResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.Declarables;
+import org.springframework.amqp.core.Queue;
+import org.springframework.context.ApplicationContext;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.amqp.core.MessageProperties;
@@ -22,6 +26,9 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 
@@ -60,6 +67,7 @@ class DeadLetterReplayBrokerIntegrationTest {
     @Autowired RabbitTemplate rabbit;
     @Autowired JdbcTemplate jdbc;
     @Autowired DeadLetterReplayer replayer;
+    @Autowired ApplicationContext context;
 
     @BeforeEach
     void clean() {
@@ -94,6 +102,22 @@ class DeadLetterReplayBrokerIntegrationTest {
                 .anyMatch(c -> c.deadLetterQueue().equals(SubscriptionGrantedTopology.DLQ) && c.messages() == 1)),
                 "the listener refused it again, so it is back in the dead-letter queue");
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM notifications", Integer.class));
+    }
+
+    /** A queue added without a route would fill up unseen: not listed, not measured, not replayable. */
+    @Test
+    void everyDeadLetterQueueThisServiceDeclaresCanBeSeenAndReplayed() {
+        Set<String> declared = new HashSet<>();
+        context.getBeansOfType(Queue.class).values().forEach(queue -> declared.add(queue.getName()));
+        context.getBeansOfType(Declarables.class).values().forEach(group -> group.getDeclarablesByType(Queue.class)
+                .forEach(queue -> declared.add(queue.getName())));
+        // The learning mail queues are declared only when mail is on, which it is not here.
+        LearningMailTopology.QUEUES.forEach(queue -> declared.add(queue + ".dlq"));
+        declared.removeIf(name -> !name.endsWith(".dlq"));
+
+        Set<String> routed = replayer.routes().stream().map(DeadLetterRoute::deadLetterQueue).collect(Collectors.toSet());
+
+        assertEquals(Set.of(), declared.stream().filter(name -> !routed.contains(name)).collect(Collectors.toSet()));
     }
 
     @Test

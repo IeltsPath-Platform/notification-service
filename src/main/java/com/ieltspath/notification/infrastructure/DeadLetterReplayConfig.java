@@ -1,5 +1,14 @@
 package com.ieltspath.notification.infrastructure;
 
+import com.ieltspath.events.access.SubscriptionExpiryNoticeTopology;
+import com.ieltspath.events.access.SubscriptionExpiryNoticeV1;
+import com.ieltspath.events.library.LibraryMessaging;
+import com.ieltspath.events.library.VocabularyReviewDueTopology;
+import com.ieltspath.events.user.EmailVerificationRequestedTopology;
+import com.ieltspath.events.user.GoogleAccountLinkedTopology;
+import com.ieltspath.events.user.GoogleAccountUnlinkedTopology;
+import com.ieltspath.events.user.PasswordChangedTopology;
+import com.ieltspath.events.user.PasswordResetGoogleOnlyTopology;
 import com.ieltspath.events.access.AccessMessaging;
 import com.ieltspath.events.assessment.AssessmentMessaging;
 import com.ieltspath.events.assessment.GradingCompletedTopology;
@@ -50,7 +59,41 @@ public class DeadLetterReplayConfig {
                 DeadLetterRoute.toQueue(SessionRevocationMessagingConfig.DEAD_LETTER_QUEUE,
                         SessionRevocationMessagingConfig.QUEUE),
                 DeadLetterRoute.byOriginalRoutingKey(CommunityMessaging.NOTIFICATIONS_DLQ, CommunityMessaging.NOTIFICATIONS_QUEUE,
-                        CommunityMessaging.EXCHANGE)));
+                        CommunityMessaging.EXCHANGE),
+                // These listeners refuse a message whose routing key is not the event's, so the replay goes through the
+                // source exchange. Other consumers of the event receive it again and ignore it by its id.
+                new DeadLetterRoute(AssessmentResultReadyTopology.DLQ, AssessmentResultReadyTopology.QUEUE,
+                        AssessmentMessaging.EXCHANGE, AssessmentMessaging.COMPLETED_ROUTING_KEY),
+                new DeadLetterRoute(SubscriptionExpiryInboxTopology.DLQ, SubscriptionExpiryInboxTopology.QUEUE,
+                        AccessMessaging.EXCHANGE, SubscriptionExpiryNoticeV1.EVENT_TYPE),
+                new DeadLetterRoute(VocabularyReviewDueTopology.DLQ, VocabularyReviewDueTopology.QUEUE,
+                        LibraryMessaging.EXCHANGE, LibraryMessaging.VOCABULARY_REVIEW_DUE_ROUTING_KEY),
+                new DeadLetterRoute(mailDlq(LearningMailTopology.AI_RESULT_REPORT_CREATED_QUEUE),
+                        LearningMailTopology.AI_RESULT_REPORT_CREATED_QUEUE, LearningMessaging.EXCHANGE,
+                        LearningMessaging.AI_RESULT_REPORT_CREATED_ROUTING_KEY),
+                // The rest do not read the routing key, so a replay goes straight back to the one queue that failed.
+                DeadLetterRoute.toQueue(UserDeletionMessagingConfig.DEAD_LETTER_QUEUE, UserDeletionMessagingConfig.QUEUE),
+                DeadLetterRoute.toQueue(PasswordResetGoogleOnlyTopology.DLQ, PasswordResetGoogleOnlyTopology.QUEUE),
+                DeadLetterRoute.toQueue(PasswordChangedTopology.DLQ, PasswordChangedTopology.QUEUE),
+                DeadLetterRoute.toQueue(EmailVerificationRequestedTopology.DLQ, EmailVerificationRequestedTopology.QUEUE),
+                DeadLetterRoute.toQueue(GoogleAccountLinkedTopology.DLQ, GoogleAccountLinkedTopology.QUEUE),
+                DeadLetterRoute.toQueue(GoogleAccountUnlinkedTopology.DLQ, GoogleAccountUnlinkedTopology.QUEUE),
+                DeadLetterRoute.toQueue(SubscriptionExpiryNoticeTopology.DLQ, SubscriptionExpiryNoticeTopology.QUEUE),
+                mailRoute(LearningMailTopology.CONTACT_QUEUE),
+                mailRoute(LearningMailTopology.GRADING_COMPLETED_QUEUE),
+                mailRoute(LearningMailTopology.GRADING_OVERDUE_QUEUE),
+                mailRoute(LearningMailTopology.GRADING_DUE_SOON_QUEUE),
+                mailRoute(LearningMailTopology.GRADING_REQUESTED_QUEUE),
+                mailRoute(LearningMailTopology.ASSESSMENT_COMPLETED_QUEUE),
+                mailRoute(LearningMailTopology.SUBSCRIPTION_GRANTED_QUEUE)));
+    }
+
+    private static String mailDlq(String queue) {
+        return queue + ".dlq";
+    }
+
+    private static DeadLetterRoute mailRoute(String queue) {
+        return DeadLetterRoute.toQueue(mailDlq(queue), queue);
     }
 
     @Bean
