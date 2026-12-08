@@ -108,12 +108,26 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(UnknownDeadLetterQueueException.class)
     ResponseEntity<ErrorResponse> unknownDeadLetterQueue(UnknownDeadLetterQueueException e, HttpServletRequest r) {
-        return error(HttpStatus.NOT_FOUND, e.getMessage(), r, null);
+        return error(HttpStatus.NOT_FOUND, e.getMessage(), r, java.util.Map.of("code", "UNKNOWN_DEAD_LETTER_QUEUE"));
+    }
+
+    @ExceptionHandler(com.ieltspath.events.messaging.DeadLetterReplayStoppedException.class)
+    ResponseEntity<ErrorResponse> replayStopped(com.ieltspath.events.messaging.DeadLetterReplayStoppedException e, HttpServletRequest r) {
+        org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class).error("Dead-letter replay stopped part way", e);
+        java.util.Map<String, String> details = new java.util.LinkedHashMap<>();
+        details.put("code", "DEAD_LETTER_REPLAY_STOPPED");
+        details.put("moved", String.valueOf(e.moved()));
+        if (e.remaining() != null) {
+            details.put("remaining", String.valueOf(e.remaining()));
+        }
+        return error(HttpStatus.SERVICE_UNAVAILABLE,
+                "Chạy lại bị dừng giữa chừng: đã gửi lại " + e.moved() + " tin. Hãy kiểm tra RabbitMQ rồi chạy lại phần còn lại.",
+                r, details);
     }
 
     @ExceptionHandler(InvalidDeadLetterBatchException.class)
     ResponseEntity<ErrorResponse> invalidDeadLetterBatch(InvalidDeadLetterBatchException e, HttpServletRequest r) {
-        return error(HttpStatus.BAD_REQUEST, e.getMessage(), r, null);
+        return error(HttpStatus.BAD_REQUEST, e.getMessage(), r, java.util.Map.of("code", "INVALID_DEAD_LETTER_BATCH"));
     }
     @ExceptionHandler(Exception.class)
     ResponseEntity<ErrorResponse> unexpected(Exception e, HttpServletRequest r) {
