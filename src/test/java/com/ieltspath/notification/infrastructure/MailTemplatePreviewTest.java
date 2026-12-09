@@ -51,6 +51,9 @@ class MailTemplatePreviewTest {
                     Map.of("displayName", "Nguyễn An", "actionLink", LINK, "unsubscribeLink", UNSUBSCRIBE);
             case EXAMINER_NEW_JOBS ->
                     Map.of("displayName", "Cô Lan", "jobCount", 3, "actionLink", LINK, "unsubscribeLink", UNSUBSCRIBE);
+            case EXAMINER_POOL_WAITING ->
+                    Map.of("displayName", "Cô Lan", "waitingCount", 5, "newCount", 2, "overdueCount", 1,
+                            "actionLink", LINK, "unsubscribeLink", UNSUBSCRIBE);
             case EXAMINER_AI_REPORTS ->
                     Map.of("displayName", "Cô Lan", "newCount", 2, "overdueCount", 1L,
                             "lines", java.util.List.of("Writing · Điểm chưa đúng · 2 giờ trước",

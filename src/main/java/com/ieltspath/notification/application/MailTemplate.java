@@ -20,6 +20,8 @@ public enum MailTemplate {
     RESULT_READY("result-ready", Set.of("displayName", "actionLink", "unsubscribeLink")),
     EXAMINER_DUE_SOON("examiner-due-soon", Set.of("displayName", "actionLink", "unsubscribeLink")),
     EXAMINER_NEW_JOBS("examiner-new-jobs", Set.of("displayName", "jobCount", "actionLink", "unsubscribeLink")),
+    EXAMINER_POOL_WAITING("examiner-pool-waiting",
+            Set.of("displayName", "waitingCount", "newCount", "overdueCount", "actionLink", "unsubscribeLink")),
     SUBSCRIPTION_GRANTED("subscription-granted", Set.of("displayName", "endsAt")),
     EXAMINER_AI_REPORTS("examiner-ai-reports",
             Set.of("displayName", "newCount", "overdueCount", "lines", "moreCount", "actionLink", "unsubscribeLink")),

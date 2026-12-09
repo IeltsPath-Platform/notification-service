@@ -145,6 +145,10 @@ public class LearningMailUseCase {
                 == Delivery.SENT;
     }
 
+    public void sendGradingPoolDigest(UUID digestId, UUID examinerId, Map<String, Object> model) {
+        examiner(MailTemplate.EXAMINER_POOL_WAITING, digestId, examinerId, "/examiner/grading/writing", model);
+    }
+
     private void restoreExaminerJobs(UUID examinerId, List<UUID> jobs, Instant now) {
         for (UUID gradingJobId : jobs) {
             repository.addPendingExaminerJob(gradingJobId, examinerId, now);
