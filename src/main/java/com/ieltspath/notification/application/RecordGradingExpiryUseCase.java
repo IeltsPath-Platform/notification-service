@@ -11,7 +11,7 @@ import java.util.Optional;
 
 /**
  * Turns "the review nobody graded was closed" into a stored notification for the learner. Delivery is at-least-once, so the
- * source event id makes the insert idempotent. The notice tells the learner their credit is back, so it is not subject to the
+ * source event id makes the insert idempotent. The notice tells the learner their grading fee is back, so it is not subject to the
  * community notification preferences.
  */
 @Service
@@ -37,13 +37,14 @@ public class RecordGradingExpiryUseCase {
      */
     @Transactional
     public Optional<Notification> execute(GradingExpiryV1 event, String routingKey, String messageId) {
-        if (event == null || event.eventId() == null || event.learnerId() == null || event.examinerId() == null
+        if (event == null || event.eventId() == null || event.learnerId() == null
                 || event.gradingJobId() == null || event.occurredAt() == null
                 || !GradingExpiryV1.EVENT_TYPE.equals(event.eventType()) || !event.eventType().equals(routingKey)
                 || !event.eventId().toString().equals(messageId)) {
             throw new IllegalArgumentException("Unsupported grading expiry event");
         }
-        var notification = new Notification(event.eventId(), event.examinerId(), event.learnerId(),
+        var actor = event.examinerId() == null ? event.learnerId() : event.examinerId();
+        var notification = new Notification(event.eventId(), actor, event.learnerId(),
                 NotificationEventTypes.GRADING_CANCELLED,
                 null, null, event.gradingJobId(), event.occurredAt(), null);
         if (!notifications.insertIfAbsent(event.eventId(), notification)) return Optional.empty();

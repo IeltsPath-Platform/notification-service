@@ -42,6 +42,17 @@ class RecordGradingExpiryUseCaseTest {
     }
 
     @Test
+    void aPoolExpiryUsesTheLearnerAsActorAndStoresOnlyOnce() {
+        var pool = new GradingExpiryV1(event.eventId(), event.eventType(), event.occurredAt(), event.learnerId(), null,
+                event.gradingJobId(), event.submissionId(), "SPEAKING");
+        when(notifications.insertIfAbsent(any(), any())).thenReturn(true, false);
+        var stored = useCase.execute(pool, pool.eventType(), pool.eventId().toString()).orElseThrow();
+        assertEquals(pool.learnerId(), stored.actorId());
+        assertEquals(pool.learnerId(), stored.recipientId());
+        assertTrue(useCase.execute(pool, pool.eventType(), pool.eventId().toString()).isEmpty());
+    }
+
+    @Test
     void anEventThatBreaksTheContractIsRefusedAndNothingIsStored() {
         String id = event.eventId().toString();
         String type = GradingExpiryV1.EVENT_TYPE;
