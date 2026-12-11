@@ -14,7 +14,7 @@ public record PushCopy(String title, String body) {
             case CommunityEventTypes.COMMENT_REPLIED -> new PushCopy("IELTSPath", "Có người vừa trả lời bình luận của bạn.");
             case CommunityEventTypes.COMMENT_MENTIONED -> new PushCopy("IELTSPath", "Có người vừa nhắc đến bạn trong một bình luận.");
             case CommunityEventTypes.USER_FOLLOWED -> new PushCopy("IELTSPath", "Bạn có một người theo dõi mới.");
-            case NotificationEventTypes.GRADING_COMPLETED -> new PushCopy("Bài của bạn đã được chấm", "Giám khảo đã chấm xong, mở IELTSPath để xem điểm và nhận xét.");
+            case NotificationEventTypes.GRADING_COMPLETED -> new PushCopy("Bài của bạn đã được chấm", "Giáo viên đã chấm xong, mở IELTSPath để xem điểm và nhận xét.");
             case NotificationEventTypes.RESULT_READY -> new PushCopy("Đã có kết quả bài thi", "Kết quả bài thi của bạn đã sẵn sàng.");
             case NotificationEventTypes.GRADING_OVERDUE -> new PushCopy("Bài chấm đang chậm", "Bài làm đang được chấm chậm hơn dự kiến.");
             case NotificationEventTypes.GRADING_CANCELLED -> new PushCopy("Yêu cầu chấm đã bị hủy", "Chưa có giáo viên chấm xong. Phí chấm bài (điểm hoặc lượt chấm) đã được hoàn lại cho bạn.");

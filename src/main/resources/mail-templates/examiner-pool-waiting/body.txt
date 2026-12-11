@@ -1,6 +1,6 @@
 Xin chào [(${displayName})],
 
-Hàng chung đang có [(${waitingCount})] bài chờ giáo viên chấm.
+Hàng chung đang có [(${waitingCount})] bài chờ giám khảo chấm.
 Có [(${newCount})] bài mới và [(${overdueCount})] bài đã chờ quá 48 giờ.
 Bạn có thể nhận bài trong hàng chung để chấm. Bài chờ lâu vẫn được giữ lại.
 

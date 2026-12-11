@@ -4,7 +4,7 @@
 <body>
 <th:block th:replace="~{_layout :: header}"></th:block>
   <p>Xin chào <span th:text="${displayName}">bạn</span>,</p>
-  <p>Hàng chung đang có <strong th:text="${waitingCount}">5</strong> bài chờ giáo viên chấm.</p>
+  <p>Hàng chung đang có <strong th:text="${waitingCount}">5</strong> bài chờ giám khảo chấm.</p>
   <p>Có <span th:text="${newCount}">2</span> bài mới và <span th:text="${overdueCount}">1</span> bài đã chờ quá 48 giờ.</p>
   <p>Bạn có thể nhận bài trong hàng chung để chấm. Bài chờ lâu vẫn được giữ lại.</p>
   <p><a th:href="${actionLink}">Mở hàng đợi chấm</a></p>

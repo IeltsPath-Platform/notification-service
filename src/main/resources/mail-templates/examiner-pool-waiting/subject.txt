@@ -1,1 +1,1 @@
-Hàng chung còn [(${waitingCount})] bài chờ giáo viên chấm
+Hàng chung còn [(${waitingCount})] bài chờ giám khảo chấm
