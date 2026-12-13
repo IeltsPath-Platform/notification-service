@@ -53,16 +53,17 @@ public class LearningMailUseCase {
         repository.upsertContact(event.userId(), event.email(), event.displayName(), event.occurredAt());
     }
 
-    public void gradingCompleted(UUID eventId, UUID learnerId) {
-        learner(MailTemplate.ESSAY_GRADED, eventId, learnerId, "/writing-reviews");
+    public void gradingCompleted(UUID eventId, UUID learnerId, UUID gradingJobId) {
+        // The job page sends the learner on to what was graded, a Writing essay or a Speaking answer.
+        learner(MailTemplate.ESSAY_GRADED, eventId, learnerId, "/grading-jobs/" + gradingJobId + "?from=notice");
     }
 
     public void gradingOverdue(UUID eventId, UUID learnerId, UUID gradingJobId) {
         learner(MailTemplate.GRADING_OVERDUE, eventId, learnerId, "/grading-jobs/" + gradingJobId);
     }
 
-    public void resultReady(UUID eventId, UUID userId) {
-        learner(MailTemplate.RESULT_READY, eventId, userId, "/overview?tab=detailed-stats");
+    public void resultReady(UUID eventId, UUID userId, String resultPath) {
+        learner(MailTemplate.RESULT_READY, eventId, userId, resultPath);
     }
 
     /**

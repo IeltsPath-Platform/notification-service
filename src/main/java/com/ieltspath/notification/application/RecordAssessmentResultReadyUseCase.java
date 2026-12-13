@@ -4,15 +4,14 @@ import com.ieltspath.events.assessment.AssessmentCompletedV2;
 import com.ieltspath.events.assessment.AssessmentMessaging;
 import com.ieltspath.notification.domain.repository.NotificationRepository;
 import com.ieltspath.notification.domain.vo.Notification;
+import com.ieltspath.notification.domain.vo.NotificationData;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
-import java.util.Set;
 
 @Service
 public class RecordAssessmentResultReadyUseCase {
-    private static final Set<String> RESULT_TYPES = Set.of("PLACEMENT", "MOCK");
     private final NotificationRepository notifications;
     private final NotificationPreferenceService preferences;
     private final EnqueueNotificationPushUseCase enqueuePush;
@@ -37,12 +36,12 @@ public class RecordAssessmentResultReadyUseCase {
             throw new IllegalArgumentException("Unsupported assessment completed event");
         }
         var data = event.data();
-        if (!"COMPLETED".equals(data.status()) || !RESULT_TYPES.contains(data.assessmentType()) || data.resultVersion() != 1) {
-            return Optional.empty();
-        }
+        if (!ResultReadyRule.announces(data)) return Optional.empty();
         if (!preferences.isEnabled(data.userId(), NotificationEventTypes.RESULT_READY)) return Optional.empty();
+        // The notice carries its attempt and kind of test, so the client opens that report.
+        NotificationData opens = new NotificationData(null, data.assessmentType(), data.attemptId(), data.attemptId());
         var notice = new Notification(event.eventId(), data.userId(), data.userId(), NotificationEventTypes.RESULT_READY,
-                null, null, null, event.occurredAt(), null);
+                null, null, null, event.occurredAt(), null, null, null, opens);
         if (!notifications.insertIfAbsent(event.eventId(), notice)) return Optional.empty();
         enqueuePush.execute(notice);
         return Optional.of(notice);

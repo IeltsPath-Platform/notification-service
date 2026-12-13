@@ -12,6 +12,7 @@ import com.ieltspath.events.learning.LearningMessaging;
 import com.ieltspath.events.messaging.MessageRetry;
 import com.ieltspath.events.user.UserEmailVerificationStateV1;
 import com.ieltspath.notification.application.LearningMailUseCase;
+import com.ieltspath.notification.application.ResultReadyRule;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
@@ -33,8 +34,6 @@ import java.util.Map;
 @ConditionalOnExpression(LearningMailGate.EXPRESSION)
 public class LearningMailListener {
     private static final Logger log = LoggerFactory.getLogger(LearningMailListener.class);
-    private static final String PLACEMENT = "PLACEMENT";
-    private static final String MOCK = "MOCK";
 
     private final ObjectMapper mapper;
     private final LearningMailUseCase mail;
@@ -62,7 +61,7 @@ public class LearningMailListener {
     public void onGradingCompleted(Message message) {
         var event = parse(message, GradingCompletedV1.class);
         settle(message, LearningMailTopology.GRADING_COMPLETED_QUEUE,
-                () -> mail.gradingCompleted(event.eventId(), event.learnerId()));
+                () -> mail.gradingCompleted(event.eventId(), event.learnerId(), event.gradingJobId()));
     }
 
     @RabbitListener(queues = LearningMailTopology.GRADING_OVERDUE_QUEUE, containerFactory = LearningMailTopology.CONTAINER_FACTORY)
@@ -86,16 +85,14 @@ public class LearningMailListener {
                 () -> mail.examinerNewJob(event.gradingJobId(), event.examinerId(), event.occurredAt()));
     }
 
-    /** Only the first graded version of a placement or mock result: a re-grade does not mail the learner again. */
+    /** Mails the learner once a result is ready, by the same rule as the inbox notice ({@link ResultReadyRule}). */
     @RabbitListener(queues = LearningMailTopology.ASSESSMENT_COMPLETED_QUEUE, containerFactory = LearningMailTopology.CONTAINER_FACTORY)
     public void onAssessmentCompleted(Message message) {
         var event = parse(message, AssessmentCompletedV2.class);
         var data = event.data();
-        if (data == null || data.userId() == null) return;
-        boolean relevant = PLACEMENT.equals(data.assessmentType()) || MOCK.equals(data.assessmentType());
-        if (!relevant || data.resultVersion() != 1) return;
+        if (data == null || data.userId() == null || !ResultReadyRule.announces(data)) return;
         settle(message, LearningMailTopology.ASSESSMENT_COMPLETED_QUEUE,
-                () -> mail.resultReady(event.eventId(), data.userId()));
+                () -> mail.resultReady(event.eventId(), data.userId(), ResultReadyRule.resultPath(data)));
     }
 
     @RabbitListener(queues = LearningMailTopology.SUBSCRIPTION_GRANTED_QUEUE, containerFactory = LearningMailTopology.CONTAINER_FACTORY)
