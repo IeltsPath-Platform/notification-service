@@ -121,6 +121,7 @@ class GradingPoolWaitingBrokerIntegrationTest {
         Message parked = rabbit.receive(GradingPoolWaitingTopology.DLQ, 10000);
         assertNotNull(parked);
         rabbit.send("", GradingPoolWaitingTopology.DLQ, parked);
+        awaitQueued(GradingPoolWaitingTopology.DLQ);
         doReturn(List.of(first, second)).when(roster).activeExaminerIds();
         assertEquals(1, replayer.replay(GradingPoolWaitingTopology.DLQ, 10).moved());
         verify(sender, timeout(10000).times(2)).send(anyString(), any());
@@ -170,6 +171,15 @@ class GradingPoolWaitingBrokerIntegrationTest {
         rabbit.send(AssessmentMessaging.EXCHANGE, GradingPoolWaitingV1.EVENT_TYPE,
                 MessageBuilder.withBody(json.writeValueAsBytes(event)).setContentType(MessageProperties.CONTENT_TYPE_JSON)
                         .setMessageId(event.eventId().toString()).setHeader(MessageHeaders.RETRY_COUNT, retry).build());
+    }
+
+    /** Publishing is asynchronous: wait until the broker holds the message before reading the queue again. */
+    private void awaitQueued(String queue) throws InterruptedException {
+        for (int i = 0; i < 100; i++) {
+            if (rabbit.<Long>execute(channel -> channel.messageCount(queue)) > 0) return;
+            Thread.sleep(100);
+        }
+        fail("No message in " + queue);
     }
 
     private void awaitDeliveries(int expected) throws InterruptedException {
