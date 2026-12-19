@@ -12,6 +12,7 @@ import com.ieltspath.events.learning.LearningMessaging;
 import com.ieltspath.events.messaging.MessageRetry;
 import com.ieltspath.events.user.UserEmailVerificationStateV1;
 import com.ieltspath.notification.application.LearningMailUseCase;
+import com.ieltspath.notification.application.ResultReadyCopy;
 import com.ieltspath.notification.application.ResultReadyRule;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -92,7 +93,8 @@ public class LearningMailListener {
         var data = event.data();
         if (data == null || data.userId() == null || !ResultReadyRule.announces(data)) return;
         settle(message, LearningMailTopology.ASSESSMENT_COMPLETED_QUEUE,
-                () -> mail.resultReady(event.eventId(), data.userId(), ResultReadyRule.resultPath(data)));
+                () -> mail.resultReady(event.eventId(), data.userId(), ResultReadyRule.resultPath(data),
+                        ResultReadyCopy.of(data).body()));
     }
 
     @RabbitListener(queues = LearningMailTopology.SUBSCRIPTION_GRANTED_QUEUE, containerFactory = LearningMailTopology.CONTAINER_FACTORY)

@@ -47,7 +47,10 @@ class MailTemplatePreviewTest {
             case EMAIL_VERIFICATION -> Map.of("displayName", "Nguyễn An", "verifyLink", LINK, "expiresInMinutes", 60L);
             case SUBSCRIPTION_EXPIRING, SUBSCRIPTION_EXPIRED, SUBSCRIPTION_GRANTED ->
                     Map.of("displayName", "Nguyễn An", "endsAt", "10:30 10/12/2026");
-            case ESSAY_GRADED, GRADING_OVERDUE, RESULT_READY, EXAMINER_DUE_SOON ->
+            case RESULT_READY -> Map.of("displayName", "Nguyễn An",
+                    "summary", "Kết quả bài thi thử \u201CIELTS Mock Test 3\u201D đã có: band 6.0.",
+                    "actionLink", LINK, "unsubscribeLink", UNSUBSCRIBE);
+            case ESSAY_GRADED, GRADING_OVERDUE, EXAMINER_DUE_SOON ->
                     Map.of("displayName", "Nguyễn An", "actionLink", LINK, "unsubscribeLink", UNSUBSCRIBE);
             case EXAMINER_NEW_JOBS ->
                     Map.of("displayName", "Cô Lan", "jobCount", 3, "actionLink", LINK, "unsubscribeLink", UNSUBSCRIBE);

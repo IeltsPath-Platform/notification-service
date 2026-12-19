@@ -62,8 +62,9 @@ public class LearningMailUseCase {
         learner(MailTemplate.GRADING_OVERDUE, eventId, learnerId, "/grading-jobs/" + gradingJobId);
     }
 
-    public void resultReady(UUID eventId, UUID userId, String resultPath) {
-        learner(MailTemplate.RESULT_READY, eventId, userId, resultPath);
+    /** {@code summary} names the test and its band, in the words of the inbox notice. */
+    public void resultReady(UUID eventId, UUID userId, String resultPath, String summary) {
+        learner(MailTemplate.RESULT_READY, eventId, userId, resultPath, Map.of("summary", summary));
     }
 
     /**

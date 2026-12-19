@@ -1,6 +1,6 @@
 Xin chào [(${displayName})],
 
-Kết quả bài đầu vào hoặc bài thi thử của bạn đã được chấm xong. Xem band và phân tích chi tiết.
+[(${summary})] Xem band và phân tích chi tiết.
 
 Xem kết quả: [(${actionLink})]
 

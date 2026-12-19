@@ -50,7 +50,7 @@ public final class FcmPushSender implements PushSender, AutoCloseable {
         long ttlMillis = Math.max(0, Duration.between(Instant.now(), expires).toMillis());
         if (ttlMillis == 0) throw new PushSendException(PushSendException.Category.PERMANENT, "EXPIRED");
         Map<String, String> data = payload(snapshot.notification());
-        PushCopy copy = PushCopy.forEventType(snapshot.notification().eventType());
+        PushCopy copy = PushCopy.forNotification(snapshot.notification());
         Message message = Message.builder().setToken(snapshot.token()).putAllData(data)
                 .setNotification(com.google.firebase.messaging.Notification.builder()
                         .setTitle(copy.title()).setBody(copy.body()).build())

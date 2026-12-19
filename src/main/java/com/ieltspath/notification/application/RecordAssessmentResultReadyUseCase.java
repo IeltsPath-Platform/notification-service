@@ -40,8 +40,10 @@ public class RecordAssessmentResultReadyUseCase {
         if (!preferences.isEnabled(data.userId(), NotificationEventTypes.RESULT_READY)) return Optional.empty();
         // The notice carries its attempt and kind of test, so the client opens that report.
         NotificationData opens = new NotificationData(null, data.assessmentType(), data.attemptId(), data.attemptId());
+        // It also names the test and its band, so the learner knows which result it is before opening it.
+        ResultReadyCopy copy = ResultReadyCopy.of(data);
         var notice = new Notification(event.eventId(), data.userId(), data.userId(), NotificationEventTypes.RESULT_READY,
-                null, null, null, event.occurredAt(), null, null, null, opens);
+                null, null, null, event.occurredAt(), null, copy.title(), copy.body(), opens);
         if (!notifications.insertIfAbsent(event.eventId(), notice)) return Optional.empty();
         enqueuePush.execute(notice);
         return Optional.of(notice);

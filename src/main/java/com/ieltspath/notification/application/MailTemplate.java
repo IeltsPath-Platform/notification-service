@@ -17,7 +17,7 @@ public enum MailTemplate {
     SUBSCRIPTION_EXPIRED("subscription-expired", Set.of("displayName", "endsAt")),
     ESSAY_GRADED("essay-graded", Set.of("displayName", "actionLink", "unsubscribeLink")),
     GRADING_OVERDUE("grading-overdue", Set.of("displayName", "actionLink", "unsubscribeLink")),
-    RESULT_READY("result-ready", Set.of("displayName", "actionLink", "unsubscribeLink")),
+    RESULT_READY("result-ready", Set.of("displayName", "summary", "actionLink", "unsubscribeLink")),
     EXAMINER_DUE_SOON("examiner-due-soon", Set.of("displayName", "actionLink", "unsubscribeLink")),
     EXAMINER_NEW_JOBS("examiner-new-jobs", Set.of("displayName", "jobCount", "actionLink", "unsubscribeLink")),
     EXAMINER_POOL_WAITING("examiner-pool-waiting",

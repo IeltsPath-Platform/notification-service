@@ -6,6 +6,15 @@ import com.ieltspath.notification.application.NotificationEventTypes;
 public record PushCopy(String title, String body) {
     private static final PushCopy DEFAULT = new PushCopy("IELTSPath", "Bạn có thông báo mới trên IELTSPath.");
 
+    /** A result notice says which test in its own words; every other notice uses the words of its type. */
+    public static PushCopy forNotification(com.ieltspath.notification.domain.vo.Notification notification) {
+        if (NotificationEventTypes.RESULT_READY.equals(notification.eventType())
+                && notification.title() != null && notification.body() != null) {
+            return new PushCopy(notification.title(), notification.body());
+        }
+        return forEventType(notification.eventType());
+    }
+
     public static PushCopy forEventType(String eventType) {
         if (eventType == null) return DEFAULT;
         return switch (eventType) {

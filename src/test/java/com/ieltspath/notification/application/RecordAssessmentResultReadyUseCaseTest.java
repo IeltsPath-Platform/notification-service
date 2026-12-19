@@ -71,6 +71,29 @@ class RecordAssessmentResultReadyUseCaseTest {
         assertEquals("/learn/placement/results/" + attempt, ResultReadyRule.resultPath(complete.data()));
     }
 
+    @Test
+    void namesTheTestAndItsBandInTheNotice() {
+        when(preferences.isEnabled(user, NotificationEventTypes.RESULT_READY)).thenReturn(true);
+        when(notifications.insertIfAbsent(any(), any())).thenReturn(true);
+        var mock = new AssessmentCompletedV2(UUID.randomUUID(), AssessmentCompletedV2.EVENT_TYPE, Instant.now(),
+                AssessmentCompletedV2.SOURCE, new AssessmentCompletedV2.Data(user, null, UUID.randomUUID(),
+                UUID.randomUUID(), UUID.randomUUID(), 1, "MOCK", "COMPLETED", Instant.now(), new java.math.BigDecimal("6"),
+                List.of(), null, Instant.now(), "  IELTS   Mock Test 3 "));
+
+        var notice = useCase.execute(mock, AssessmentMessaging.COMPLETED_ROUTING_KEY, mock.eventId().toString()).orElseThrow();
+
+        assertEquals("Đã có kết quả bài thi thử", notice.title());
+        assertEquals("Kết quả bài thi thử \u201CIELTS Mock Test 3\u201D đã có: band 6.0.", notice.body());
+    }
+
+    @Test
+    void aResultWithoutTitleOrBandStillSaysWhichKindOfTest() {
+        var placement = ResultReadyCopy.of(placement(UUID.randomUUID(), 1, null).data());
+        assertEquals("Đã có kết quả bài test đầu vào", placement.title());
+        assertEquals("Kết quả bài test đầu vào đã đủ 4 kỹ năng.", placement.body());
+        assertEquals("Kết quả bài thi thử đã có.", ResultReadyCopy.of(event("MOCK", 1).data()).body());
+    }
+
     private AssessmentCompletedV2 placement(UUID attempt, int version, Boolean partial) {
         return new AssessmentCompletedV2(UUID.randomUUID(), AssessmentCompletedV2.EVENT_TYPE, Instant.now(),
                 AssessmentCompletedV2.SOURCE, new AssessmentCompletedV2.Data(user, null, UUID.randomUUID(), attempt,
