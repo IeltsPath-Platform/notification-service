@@ -36,13 +36,15 @@ public class RecordAssessmentResultReadyUseCase {
             throw new IllegalArgumentException("Unsupported assessment completed event");
         }
         var data = event.data();
-        if (!ResultReadyRule.announces(data)) return Optional.empty();
+        boolean awaitingExaminer = ResultReadyRule.announcesExaminer(data);
+        if (!awaitingExaminer && !ResultReadyRule.announces(data)) return Optional.empty();
         if (!preferences.isEnabled(data.userId(), NotificationEventTypes.RESULT_READY)) return Optional.empty();
         // The notice carries its attempt and kind of test, so the client opens that report.
         NotificationData opens = new NotificationData(null, data.assessmentType(), data.attemptId(), data.attemptId());
         // It also names the test and its band, so the learner knows which result it is before opening it.
-        ResultReadyCopy copy = ResultReadyCopy.of(data);
-        var notice = new Notification(event.eventId(), data.userId(), data.userId(), NotificationEventTypes.RESULT_READY,
+        ResultReadyCopy copy = awaitingExaminer ? ResultReadyCopy.awaitingExaminer(data) : ResultReadyCopy.of(data);
+        var notice = new Notification(event.eventId(), data.userId(), data.userId(),
+                awaitingExaminer ? NotificationEventTypes.RESULT_AWAITING_EXAMINER : NotificationEventTypes.RESULT_READY,
                 null, null, null, event.occurredAt(), null, copy.title(), copy.body(), opens);
         if (!notifications.insertIfAbsent(event.eventId(), notice)) return Optional.empty();
         enqueuePush.execute(notice);

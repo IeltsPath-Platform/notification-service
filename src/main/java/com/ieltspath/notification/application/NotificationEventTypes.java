@@ -17,6 +17,11 @@ public final class NotificationEventTypes {
     public static final String SUBSCRIPTION_GRANTED = "access.subscription-granted.v1";
     public static final String SUBSCRIPTION_EXPIRY_NOTICE = "access.subscription-expiry-notice.v1";
     public static final String RESULT_READY = "assessment.result-ready.v1";
+    /**
+     * Part of a placement test went to an examiner because the AI could not grade it. Not a preference, so not in
+     * {@link #ORDERED}: the {@link #RESULT_READY} switch decides for both notices of a result.
+     */
+    public static final String RESULT_AWAITING_EXAMINER = "assessment.result-awaiting-examiner.v1";
     public static final String VOCABULARY_REVIEW_DUE = "library.vocabulary-review-due.v1";
     public static final String AI_RESULT_REPORT_RESOLVED = "learning.ai-result-report-resolved.v1";
 

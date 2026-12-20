@@ -49,11 +49,11 @@ public class NotificationRepositoryAdapter implements NotificationRepository {
                 recipientId, size, offset);
     }
 
-    /** The reported result of a notice that has one; every other notice has no report id. */
+    /** The result a notice opens, if it opens one: an answered report, or a finished test, which has no report id. */
     static NotificationData dataOf(ResultSet rs) throws SQLException {
-        UUID reportId = rs.getObject("report_id", UUID.class);
-        if (reportId == null) return null;
-        return new NotificationData(reportId, rs.getString("subject_type"), rs.getObject("subject_id", UUID.class),
+        String subjectType = rs.getString("subject_type");
+        if (subjectType == null) return null;
+        return new NotificationData(rs.getObject("report_id", UUID.class), subjectType, rs.getObject("subject_id", UUID.class),
                 rs.getObject("attempt_id", UUID.class));
     }
 

@@ -28,6 +28,14 @@ public record ResultReadyCopy(String title, String body) {
         return new ResultReadyCopy(title, body);
     }
 
+    /** For a placement result whose Writing or Speaking an examiner still has to grade. */
+    static ResultReadyCopy awaitingExaminer(AssessmentCompletedV2.Data data) {
+        String name = testName(data.packageTitle());
+        String test = name == null ? "bài test đầu vào" : "bài test đầu vào \u201C" + name + "\u201D";
+        return new ResultReadyCopy("Bài test đầu vào đang chờ giáo viên chấm", "AI chưa chấm được một phần " + test
+                + " nên phần đó đã được chuyển cho giáo viên. Bạn sẽ được báo khi có đủ kết quả.");
+    }
+
     private static String testName(String title) {
         if (title == null || title.isBlank()) return null;
         String name = title.strip().replaceAll("\\s+", " ");

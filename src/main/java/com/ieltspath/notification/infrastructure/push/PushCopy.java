@@ -8,7 +8,8 @@ public record PushCopy(String title, String body) {
 
     /** A result notice says which test in its own words; every other notice uses the words of its type. */
     public static PushCopy forNotification(com.ieltspath.notification.domain.vo.Notification notification) {
-        if (NotificationEventTypes.RESULT_READY.equals(notification.eventType())
+        if ((NotificationEventTypes.RESULT_READY.equals(notification.eventType())
+                || NotificationEventTypes.RESULT_AWAITING_EXAMINER.equals(notification.eventType()))
                 && notification.title() != null && notification.body() != null) {
             return new PushCopy(notification.title(), notification.body());
         }
@@ -25,6 +26,7 @@ public record PushCopy(String title, String body) {
             case CommunityEventTypes.USER_FOLLOWED -> new PushCopy("IELTSPath", "Bạn có một người theo dõi mới.");
             case NotificationEventTypes.GRADING_COMPLETED -> new PushCopy("Bài của bạn đã được chấm", "Giáo viên đã chấm xong, mở IELTSPath để xem điểm và nhận xét.");
             case NotificationEventTypes.RESULT_READY -> new PushCopy("Đã có kết quả bài thi", "Kết quả bài thi của bạn đã sẵn sàng.");
+            case NotificationEventTypes.RESULT_AWAITING_EXAMINER -> new PushCopy("Bài test đầu vào đang chờ giáo viên chấm", "Một phần bài đã được chuyển cho giáo viên. Bạn sẽ được báo khi có đủ kết quả.");
             case NotificationEventTypes.GRADING_OVERDUE -> new PushCopy("Bài chấm đang chậm", "Bài làm đang được chấm chậm hơn dự kiến.");
             case NotificationEventTypes.GRADING_CANCELLED -> new PushCopy("Yêu cầu chấm đã bị hủy", "Chưa có giáo viên chấm xong. Phí chấm bài (điểm hoặc lượt chấm) đã được hoàn lại cho bạn.");
             case NotificationEventTypes.GRADING_REQUESTED -> new PushCopy("Có bài mới cần chấm", "Một bài làm vừa được giao cho bạn chấm.");

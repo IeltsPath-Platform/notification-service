@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -54,18 +55,25 @@ class RecordAssessmentResultReadyUseCaseTest {
     }
 
     @Test
-    void placementWaitsForTheVersionThatHasEverySkillAndOpensItsReport() {
+    void aPlacementIsAnnouncedWhenAnExaminerTakesOverAndAgainWhenItHasEverySkill() {
         when(preferences.isEnabled(user, NotificationEventTypes.RESULT_READY)).thenReturn(true);
         when(notifications.insertIfAbsent(any(), any())).thenReturn(true);
         UUID attempt = UUID.randomUUID();
         var waiting = placement(attempt, 1, true);
-        assertTrue(useCase.execute(waiting, AssessmentMessaging.COMPLETED_ROUTING_KEY, waiting.eventId().toString()).isEmpty());
+        var handedOver = useCase.execute(waiting, AssessmentMessaging.COMPLETED_ROUTING_KEY, waiting.eventId().toString()).orElseThrow();
+        assertEquals(NotificationEventTypes.RESULT_AWAITING_EXAMINER, handedOver.eventType());
+        assertEquals("Bài test đầu vào đang chờ giáo viên chấm", handedOver.title());
+        assertEquals("AI chưa chấm được một phần bài test đầu vào nên phần đó đã được chuyển cho giáo viên. "
+                + "Bạn sẽ được báo khi có đủ kết quả.", handedOver.body());
+        assertEquals(attempt, handedOver.data().attemptId());
+        assertFalse(ResultReadyRule.announces(waiting.data()), "the mail follows this rule, so none is sent yet");
         var oneSkillLeft = placement(attempt, 2, true);
         assertTrue(useCase.execute(oneSkillLeft, AssessmentMessaging.COMPLETED_ROUTING_KEY, oneSkillLeft.eventId().toString()).isEmpty());
 
         var complete = placement(attempt, 3, null);
         var notice = useCase.execute(complete, AssessmentMessaging.COMPLETED_ROUTING_KEY, complete.eventId().toString());
         assertTrue(notice.isPresent());
+        assertEquals(NotificationEventTypes.RESULT_READY, notice.get().eventType());
         assertEquals(attempt, notice.get().data().attemptId());
         assertEquals("PLACEMENT", notice.get().data().subjectType());
         assertEquals("/learn/placement/results/" + attempt, ResultReadyRule.resultPath(complete.data()));
