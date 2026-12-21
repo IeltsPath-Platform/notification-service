@@ -16,7 +16,8 @@ docker compose --profile dev-mail up -d mailpit
 ```
 
 Configure `SMTP_HOST=mailpit`, `SMTP_PORT=1025`, `SMTP_AUTH=false`, `SMTP_STARTTLS=false`,
-`MAIL_FROM=no-reply@ieltspath.local`, and `FRONTEND_BASE_URL=http://localhost:5173`. Set
+`MAIL_FROM=no-reply@ieltspath.local`, `FRONTEND_BASE_URL=http://localhost:5173`, and
+`NOTIFICATION_API_BASE_URL=http://localhost:8080` (both default to the deployed site). Set
 `NOTIFICATION_MAIL_ENABLED=true` to register the consumer. Mailpit UI: `http://localhost:8025`.
 
 For Gmail SMTP, use `smtp.gmail.com:587` with STARTTLS and an App Password in `SMTP_PASSWORD`; keep all credentials in
