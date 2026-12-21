@@ -8,9 +8,11 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -19,8 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -83,19 +88,69 @@ class LearningMailUseCaseTest {
     }
 
     @Test
-    void examinerDigestKeepsTheJobsWhenTheDailyCapHoldsTheMail() {
+    void newJobsAMinuteApartAreEachMailedEvenWhenTheDailyCapIsUsedUp() {
         UUID examiner = UUID.randomUUID();
-        List<UUID> jobs = List.of(UUID.randomUUID(), UUID.randomUUID());
+        Instant now = Instant.parse("2026-12-21T08:12:00Z");
         when(repository.examinersWithPendingJobs()).thenReturn(List.of(examiner));
-        when(repository.claimPendingExaminerJobs(examiner)).thenReturn(jobs);
+        when(repository.claimPendingExaminerJobs(examiner)).thenReturn(List.of(UUID.randomUUID()), List.of(UUID.randomUUID()));
         when(repository.findContact(examiner)).thenReturn(Optional.of(new LearningMailRepository.Contact("ex@example.test", "Cô Lan")));
         when(deliveries.reserveDailyNonSecuritySlot(any(), any(), any(), any(), any())).thenReturn(false);
+        Set<UUID> recorded = new HashSet<>();
+        when(deliveries.exists(any(), any())).thenAnswer(call -> recorded.contains(call.<UUID>getArgument(0)));
+        doAnswer(call -> recorded.add(call.getArgument(0))).when(deliveries).recordSent(any(), any(), any());
+
+        assertEquals(1, useCase.flushExaminerDigests(now));
+        assertEquals(1, useCase.flushExaminerDigests(now.plus(1, ChronoUnit.MINUTES)));
+
+        verify(sender, times(2)).send(eq("ex@example.test"), eq(RENDERED));
+        verify(deliveries, never()).reserveDailyNonSecuritySlot(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void jobsThatWereAlreadyMailedAreDroppedInsteadOfRetriedForever() {
+        UUID examiner = UUID.randomUUID();
+        when(repository.examinersWithPendingJobs()).thenReturn(List.of(examiner));
+        when(repository.claimPendingExaminerJobs(examiner)).thenReturn(List.of(UUID.randomUUID()));
+        when(deliveries.exists(any(), eq("examiner-new-jobs"))).thenReturn(true);
 
         assertEquals(0, useCase.flushExaminerDigests(Instant.now()));
 
         verify(sender, never()).send(any(), any());
-        verify(repository).addPendingExaminerJob(eq(jobs.get(0)), eq(examiner), any());
-        verify(repository).addPendingExaminerJob(eq(jobs.get(1)), eq(examiner), any());
+        verify(repository, never()).addPendingExaminerJob(any(), any(), any());
+    }
+
+    @Test
+    void failedSendKeepsTheJobsAndPausesBeforeTheNextAttempt() {
+        UUID examiner = UUID.randomUUID();
+        UUID job = UUID.randomUUID();
+        Instant now = Instant.parse("2026-12-21T08:12:00Z");
+        when(repository.examinersWithPendingJobs()).thenReturn(List.of(examiner));
+        when(repository.claimPendingExaminerJobs(examiner)).thenReturn(List.of(job));
+        when(repository.findContact(examiner)).thenReturn(Optional.of(new LearningMailRepository.Contact("ex@example.test", "Cô Lan")));
+        doThrow(new IllegalStateException("smtp down")).doNothing().when(sender).send(any(), any());
+
+        assertEquals(0, useCase.flushExaminerDigests(now));
+        verify(repository).addPendingExaminerJob(job, examiner, now);
+
+        assertEquals(0, useCase.flushExaminerDigests(now.plus(1, ChronoUnit.MINUTES)));
+        verify(sender, times(1)).send(any(), any());
+
+        assertEquals(1, useCase.flushExaminerDigests(now.plus(LearningMailUseCase.DIGEST_FAILURE_PAUSE)));
+    }
+
+    @Test
+    void failedSendToOneExaminerDoesNotHoldBackTheOthers() {
+        UUID failing = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        when(repository.examinersWithPendingJobs()).thenReturn(List.of(failing, other));
+        when(repository.claimPendingExaminerJobs(any())).thenAnswer(call -> List.of(UUID.randomUUID()));
+        when(repository.findContact(failing)).thenReturn(Optional.of(new LearningMailRepository.Contact("bad@example.test", "A")));
+        when(repository.findContact(other)).thenReturn(Optional.of(new LearningMailRepository.Contact("ok@example.test", "B")));
+        doThrow(new IllegalStateException("rejected")).when(sender).send(eq("bad@example.test"), any());
+
+        assertEquals(1, useCase.flushExaminerDigests(Instant.now()));
+
+        verify(sender).send(eq("ok@example.test"), eq(RENDERED));
     }
 
     @Test

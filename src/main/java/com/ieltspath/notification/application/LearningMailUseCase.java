@@ -10,16 +10,17 @@ import org.springframework.stereotype.Service;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Learning mails (essay graded, overdue, results, examiner jobs) and the billing notice for a granted plan. Learning mails
@@ -34,6 +35,8 @@ public class LearningMailUseCase {
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy")
             .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
     private static final String DEFAULT_NAME = "bạn";
+    /** Pause for an examiner after a failed send, so a mail problem is not met with a new attempt every minute. */
+    static final Duration DIGEST_FAILURE_PAUSE = Duration.ofMinutes(10);
 
     private final MailTemplateRenderer renderer;
     private final MailSender sender;
@@ -43,6 +46,7 @@ public class LearningMailUseCase {
 
     @Value("${notification.mail.frontend-base-url:}") private String frontendBaseUrl;
     @Value("${notification.mail.api-base-url:http://localhost:8080}") private String apiBaseUrl;
+    private final Map<UUID, Instant> digestPausedUntil = new ConcurrentHashMap<>();
 
     /** Keeps the address and name that later learning and billing mails are sent to. */
     public void recordContact(UserEmailVerificationStateV1 event) {
@@ -100,39 +104,39 @@ public class LearningMailUseCase {
         examiner(MailTemplate.EXAMINER_DUE_SOON, eventId, examinerId, "/examiner/grading/writing", Map.of());
     }
 
-    /** New jobs are collected and sent as one digest per examiner per hour; see {@link #flushExaminerDigests}. */
+    /** New jobs wait for the next run, about a minute away; see {@link #flushExaminerDigests}. */
     public void examinerNewJob(UUID gradingJobId, UUID examinerId, Instant createdAt) {
         repository.addPendingExaminerJob(gradingJobId, examinerId, createdAt);
     }
 
     /**
-     * Sends one digest for each examiner with waiting jobs. The jobs are claimed first, so a job that arrives during the
-     * run waits for the next digest. Jobs are dropped when no mail can ever reach the examiner (no address, or the
-     * examiner switched learning mail off) and put back when the mail was held back (daily cap, same-hour digest) or
-     * could not be sent, so they go out in a later run. Returns how many mails went out.
+     * Sends one mail for each examiner with waiting jobs, naming how many arrived since the last run. The jobs are claimed
+     * first, so a job that arrives during the run waits for the next one and two instances never mail the same job. The
+     * daily cap does not apply: the examiner's own daily job limit already bounds these mails. Jobs are dropped when no
+     * mail can ever reach the examiner (no address, or learning mail switched off) or these jobs were already mailed, and
+     * put back when the mail could not be sent; that examiner is then skipped for {@link #DIGEST_FAILURE_PAUSE}. Returns
+     * how many mails went out.
      */
     public int flushExaminerDigests(Instant now) {
         int sent = 0;
-        Instant hour = now.truncatedTo(ChronoUnit.HOURS);
         for (UUID examinerId : repository.examinersWithPendingJobs()) {
+            if (now.isBefore(digestPausedUntil.getOrDefault(examinerId, Instant.MIN))) continue;
             List<UUID> jobs = repository.claimPendingExaminerJobs(examinerId);
             if (jobs.isEmpty()) continue; // another instance claimed them first
-            UUID digestId = UUID.nameUUIDFromBytes(("examiner-digest:" + examinerId + ":" + hour)
+            UUID digestId = UUID.nameUUIDFromBytes(("examiner-digest:" + examinerId + ":" + jobs.stream().sorted().toList())
                     .getBytes(StandardCharsets.UTF_8));
             Delivery outcome;
             try {
-                outcome = examiner(MailTemplate.EXAMINER_NEW_JOBS, digestId, examinerId, "/examiner/grading/writing",
-                        Map.of("jobCount", jobs.size()));
+                outcome = deliver(MailTemplate.EXAMINER_NEW_JOBS, digestId, examinerId, "/examiner/grading/writing",
+                        Map.of("jobCount", jobs.size()), false);
             } catch (RuntimeException failure) {
                 restoreExaminerJobs(examinerId, jobs, now);
+                digestPausedUntil.put(examinerId, now.plus(DIGEST_FAILURE_PAUSE));
                 log.warn("Examiner digest failed, jobs kept for the next run errorType={}", failure.getClass().getSimpleName());
                 continue;
             }
-            if (outcome == Delivery.SENT) {
-                sent++;
-            } else if (outcome == Delivery.HELD) {
-                restoreExaminerJobs(examinerId, jobs, now);
-            }
+            digestPausedUntil.remove(examinerId);
+            if (outcome == Delivery.SENT) sent++;
         }
         return sent;
     }
@@ -157,7 +161,7 @@ public class LearningMailUseCase {
         }
     }
 
-    /** What became of one learning mail: sent, dropped for good (no address or switched off), or held back to retry later. */
+    /** What became of one learning mail: sent, dropped for good (no address or switched off), or held back (already sent, daily cap). */
     private enum Delivery { SENT, DROPPED, HELD }
 
     private void learner(MailTemplate template, UUID eventId, UUID userId, String path) {
@@ -169,10 +173,16 @@ public class LearningMailUseCase {
         examiner(template, eventId, userId, path, extra);
     }
 
-    /**
-     * Shared path for learner and examiner learning mails: contact, switch, unsubscribe link, daily cap, render, send.
-     */
     private Delivery examiner(MailTemplate template, UUID eventId, UUID recipientId, String path, Map<String, Object> extra) {
+        return deliver(template, eventId, recipientId, path, extra, true);
+    }
+
+    /**
+     * Shared path for learner and examiner learning mails: contact, switch, unsubscribe link, daily cap (when the mail
+     * counts towards it), render, send.
+     */
+    private Delivery deliver(MailTemplate template, UUID eventId, UUID recipientId, String path, Map<String, Object> extra,
+                             boolean countsTowardsDailyCap) {
         if (deliveries.exists(eventId, template.key())) return Delivery.HELD;
         Optional<LearningMailRepository.Contact> contact = repository.findContact(recipientId);
         if (contact.isEmpty()) {
@@ -185,7 +195,7 @@ public class LearningMailUseCase {
         model.put("actionLink", frontendBaseUrl.replaceAll("/+$", "") + path);
         model.put("unsubscribeLink", unsubscribeLink(recipientId));
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
-        if (!deliveries.reserveDailyNonSecuritySlot(recipientId, today, eventId, template.key(), Instant.now())) {
+        if (countsTowardsDailyCap && !deliveries.reserveDailyNonSecuritySlot(recipientId, today, eventId, template.key(), Instant.now())) {
             return Delivery.HELD;
         }
         try {
@@ -193,7 +203,9 @@ public class LearningMailUseCase {
             sender.send(contact.get().email(), mail);
         } catch (RuntimeException failure) {
             // Only a failure before the send gives the slot back: the mail certainly did not leave.
-            deliveries.releaseDailyNonSecuritySlot(recipientId, today, eventId, template.key());
+            if (countsTowardsDailyCap) {
+                deliveries.releaseDailyNonSecuritySlot(recipientId, today, eventId, template.key());
+            }
             throw failure;
         }
         recordDelivered(template, eventId);

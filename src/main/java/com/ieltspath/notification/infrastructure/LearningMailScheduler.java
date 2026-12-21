@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 
-/** Sends the examiners' hourly digests: new grading jobs, and learners' reports of AI results. */
+/** Sends the examiners' mails: new grading jobs about a minute after they arrive, learners' reports of AI results hourly. */
 @Component
 @ConditionalOnExpression(LearningMailGate.EXPRESSION)
 public class LearningMailScheduler {
@@ -20,8 +20,8 @@ public class LearningMailScheduler {
         this.aiReports = aiReports;
     }
 
-    @Scheduled(fixedDelayString = "${notification.mail.examiner-digest-interval:PT1H}",
-            initialDelayString = "${notification.mail.examiner-digest-initial-delay:PT5M}")
+    @Scheduled(fixedDelayString = "${notification.mail.examiner-digest-interval:PT1M}",
+            initialDelayString = "${notification.mail.examiner-digest-initial-delay:PT1M}")
     public void flushExaminerDigests() {
         mail.flushExaminerDigests(Instant.now());
     }
