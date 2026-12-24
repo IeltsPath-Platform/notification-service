@@ -22,7 +22,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /** What the learner reads in the inbox for each outcome, and which events the use case refuses. */
@@ -32,9 +31,8 @@ class RecordAiResultReportResolvedUseCaseTest {
 
     private final NotificationRepository notifications = mock(NotificationRepository.class);
     private final NotificationPreferenceService preferences = mock(NotificationPreferenceService.class);
-    private final EnqueueNotificationPushUseCase push = mock(EnqueueNotificationPushUseCase.class);
     private final RecordAiResultReportResolvedUseCase useCase =
-            new RecordAiResultReportResolvedUseCase(notifications, preferences, push);
+            new RecordAiResultReportResolvedUseCase(notifications, preferences);
 
     private final UUID learner = UUID.randomUUID();
     private final UUID reportId = UUID.randomUUID();
@@ -79,7 +77,7 @@ class RecordAiResultReportResolvedUseCaseTest {
     }
 
     @Test
-    void theNoticeIsForTheLearnerCarriesTheReportedResultAndIsPushed() {
+    void theNoticeIsForTheLearnerAndCarriesTheReportedResult() {
         UUID attempt = UUID.randomUUID();
         var event = event("ASSESSMENT_ESSAY", attempt, "ACCEPTED", "SCORE", 0);
 
@@ -92,7 +90,6 @@ class RecordAiResultReportResolvedUseCaseTest {
         assertEquals(RESOLVED_AT, notice.createdAt());
         assertEquals(new NotificationData(reportId, "ASSESSMENT_ESSAY", subjectId, attempt), notice.data());
         verify(notifications).insertIfAbsent(eq(event.eventId()), eq(notice));
-        verify(push).execute(notice);
     }
 
     @Test
@@ -106,13 +103,11 @@ class RecordAiResultReportResolvedUseCaseTest {
     }
 
     @Test
-    void aRepeatedEventAddsNothingAndIsNotPushedAgain() {
+    void aRepeatedEventAddsNothing() {
         var event = event("WRITING_SUBMISSION", null, "DISMISSED", null, 0);
         when(notifications.insertIfAbsent(any(), any())).thenReturn(false);
 
         assertTrue(useCase.execute(event, KEY, event.eventId().toString()).isEmpty());
-
-        verify(push, never()).execute(any());
     }
 
     @Test
@@ -121,8 +116,6 @@ class RecordAiResultReportResolvedUseCaseTest {
         var event = event("WRITING_SUBMISSION", null, "DISMISSED", null, 0);
 
         assertTrue(useCase.execute(event, KEY, event.eventId().toString()).isEmpty());
-
-        verifyNoInteractions(push);
         verify(notifications, never()).insertIfAbsent(any(), any());
     }
 
@@ -150,7 +143,6 @@ class RecordAiResultReportResolvedUseCaseTest {
             assertThrows(IllegalArgumentException.class,
                     () -> useCase.execute(broken, KEY, broken.eventId().toString()), broken.toString());
         }
-        verifyNoInteractions(push);
         verify(notifications, never()).insertIfAbsent(any(), any());
     }
 }

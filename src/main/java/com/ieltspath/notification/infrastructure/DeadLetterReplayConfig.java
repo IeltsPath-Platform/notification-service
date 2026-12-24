@@ -58,9 +58,6 @@ public class DeadLetterReplayConfig {
                 new DeadLetterRoute(LearningMailTopology.AI_RESULT_REPORT_RESOLVED_QUEUE + ".dlq",
                         LearningMailTopology.AI_RESULT_REPORT_RESOLVED_QUEUE, LearningMessaging.EXCHANGE,
                         LearningMessaging.AI_RESULT_REPORT_RESOLVED_ROUTING_KEY),
-                // Straight back to Notification's own queue: other consumers of the event must not see a replay.
-                DeadLetterRoute.toQueue(SessionRevocationMessagingConfig.DEAD_LETTER_QUEUE,
-                        SessionRevocationMessagingConfig.QUEUE),
                 DeadLetterRoute.byOriginalRoutingKey(CommunityMessaging.NOTIFICATIONS_DLQ, CommunityMessaging.NOTIFICATIONS_QUEUE,
                         CommunityMessaging.EXCHANGE),
                 // These listeners refuse a message whose routing key is not the event's, so the replay goes through the

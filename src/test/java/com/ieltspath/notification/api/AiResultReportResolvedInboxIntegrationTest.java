@@ -6,7 +6,6 @@ import com.ieltspath.commonsecurity.role.CanonicalRoles;
 import com.ieltspath.events.learning.AiResultReportResolvedV1;
 import com.ieltspath.events.learning.LearningMessaging;
 import com.ieltspath.notification.api.exception.GlobalExceptionHandler;
-import com.ieltspath.notification.application.EnqueueNotificationPushUseCase;
 import com.ieltspath.notification.application.NotificationInboxUseCase;
 import com.ieltspath.notification.application.NotificationPreferenceService;
 import com.ieltspath.notification.application.RecordAiResultReportResolvedUseCase;
@@ -62,7 +61,7 @@ class AiResultReportResolvedInboxIntegrationTest {
         jdbc = new JdbcTemplate(dataSource);
         repository = new NotificationRepositoryAdapter(jdbc);
         preferences = new NotificationPreferenceService(new NotificationPreferenceRepositoryAdapter(jdbc));
-        record = new RecordAiResultReportResolvedUseCase(repository, preferences, EnqueueNotificationPushUseCase.disabled());
+        record = new RecordAiResultReportResolvedUseCase(repository, preferences);
     }
 
     @BeforeEach

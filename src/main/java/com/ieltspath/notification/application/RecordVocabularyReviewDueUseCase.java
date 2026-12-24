@@ -17,14 +17,11 @@ import java.util.Optional;
 public class RecordVocabularyReviewDueUseCase {
     private final NotificationRepository notifications;
     private final NotificationPreferenceService preferences;
-    private final EnqueueNotificationPushUseCase enqueuePush;
 
     public RecordVocabularyReviewDueUseCase(NotificationRepository notifications,
-                                            NotificationPreferenceService preferences,
-                                            EnqueueNotificationPushUseCase enqueuePush) {
+                                            NotificationPreferenceService preferences) {
         this.notifications = notifications;
         this.preferences = preferences;
-        this.enqueuePush = enqueuePush;
     }
 
     /** @return the stored notice, or empty when it was skipped or already stored. */
@@ -41,7 +38,6 @@ public class RecordVocabularyReviewDueUseCase {
         var notice = new Notification(event.eventId(), event.userId(), event.userId(),
                 NotificationEventTypes.VOCABULARY_REVIEW_DUE, null, null, null, event.occurredAt(), null);
         if (!notifications.insertIfAbsent(event.eventId(), notice)) return Optional.empty();
-        enqueuePush.execute(notice);
         return Optional.of(notice);
     }
 }

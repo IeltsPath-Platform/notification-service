@@ -14,14 +14,11 @@ import java.util.Optional;
 public class RecordAssessmentResultReadyUseCase {
     private final NotificationRepository notifications;
     private final NotificationPreferenceService preferences;
-    private final EnqueueNotificationPushUseCase enqueuePush;
 
     public RecordAssessmentResultReadyUseCase(NotificationRepository notifications,
-                                              NotificationPreferenceService preferences,
-                                              EnqueueNotificationPushUseCase enqueuePush) {
+                                              NotificationPreferenceService preferences) {
         this.notifications = notifications;
         this.preferences = preferences;
-        this.enqueuePush = enqueuePush;
     }
 
     @Transactional
@@ -47,7 +44,6 @@ public class RecordAssessmentResultReadyUseCase {
                 awaitingExaminer ? NotificationEventTypes.RESULT_AWAITING_EXAMINER : NotificationEventTypes.RESULT_READY,
                 null, null, null, event.occurredAt(), null, copy.title(), copy.body(), opens);
         if (!notifications.insertIfAbsent(event.eventId(), notice)) return Optional.empty();
-        enqueuePush.execute(notice);
         return Optional.of(notice);
     }
 }

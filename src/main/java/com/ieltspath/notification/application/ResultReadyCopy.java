@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 /**
- * The words of a result notice, the same in the inbox, the push and the mail: which kind of test, its title when the
+ * The words of a result notice, the same in the inbox and the mail: which kind of test, its title when the
  * event carries one, and the overall band when the result has one.
  */
 public record ResultReadyCopy(String title, String body) {

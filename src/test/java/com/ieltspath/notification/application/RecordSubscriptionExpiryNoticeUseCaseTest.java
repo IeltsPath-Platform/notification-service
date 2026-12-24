@@ -19,7 +19,7 @@ class RecordSubscriptionExpiryNoticeUseCaseTest {
     private final NotificationRepository notifications = mock(NotificationRepository.class);
     private final NotificationPreferenceService preferences = mock(NotificationPreferenceService.class);
     private final RecordSubscriptionExpiryNoticeUseCase useCase = new RecordSubscriptionExpiryNoticeUseCase(
-            notifications, preferences, EnqueueNotificationPushUseCase.disabled());
+            notifications, preferences);
     private final UUID userId = UUID.randomUUID();
     private final SubscriptionExpiryNoticeV1 event = new SubscriptionExpiryNoticeV1(UUID.randomUUID(),
             SubscriptionExpiryNoticeV1.EVENT_TYPE, Instant.parse("2026-11-01T00:00:00Z"), userId,

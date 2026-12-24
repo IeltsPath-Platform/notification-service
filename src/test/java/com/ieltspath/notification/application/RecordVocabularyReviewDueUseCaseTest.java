@@ -24,15 +24,14 @@ import static org.mockito.Mockito.when;
 class RecordVocabularyReviewDueUseCaseTest {
     private final NotificationRepository notifications = mock(NotificationRepository.class);
     private final NotificationPreferenceService preferences = mock(NotificationPreferenceService.class);
-    private final EnqueueNotificationPushUseCase push = mock(EnqueueNotificationPushUseCase.class);
     private final RecordVocabularyReviewDueUseCase useCase =
-            new RecordVocabularyReviewDueUseCase(notifications, preferences, push);
+            new RecordVocabularyReviewDueUseCase(notifications, preferences);
     private final VocabularyReviewDueV1 event = new VocabularyReviewDueV1(UUID.randomUUID(),
             VocabularyReviewDueV1.EVENT_TYPE, Instant.parse("2026-11-16T01:00:00Z"), UUID.randomUUID(),
             LocalDate.of(2026, 11, 16), 9);
 
     @Test
-    void theLearnerGetsANoticeAndItIsQueuedForPush() {
+    void theLearnerGetsANotice() {
         when(preferences.isEnabled(event.userId(), NotificationEventTypes.VOCABULARY_REVIEW_DUE)).thenReturn(true);
         when(notifications.insertIfAbsent(any(), any())).thenReturn(true);
 
@@ -46,7 +45,6 @@ class RecordVocabularyReviewDueUseCaseTest {
         assertEquals(event.occurredAt(), stored.createdAt());
         assertNull(stored.postId());
         assertNull(stored.readAt());
-        verify(push).execute(stored);
     }
 
     @Test
@@ -55,17 +53,15 @@ class RecordVocabularyReviewDueUseCaseTest {
 
         assertTrue(useCase.execute(event, VocabularyReviewDueV1.EVENT_TYPE, event.eventId().toString()).isEmpty());
 
-        verifyNoInteractions(notifications, push);
+        verifyNoInteractions(notifications);
     }
 
     @Test
-    void aRepeatedEventStoresAndPushesNothingNew() {
+    void aRepeatedEventReportsNothingNew() {
         when(preferences.isEnabled(any(), any())).thenReturn(true);
         when(notifications.insertIfAbsent(any(), any())).thenReturn(false);
 
         assertTrue(useCase.execute(event, VocabularyReviewDueV1.EVENT_TYPE, event.eventId().toString()).isEmpty());
-
-        verifyNoInteractions(push);
     }
 
     @Test
@@ -83,6 +79,6 @@ class RecordVocabularyReviewDueUseCaseTest {
                 type, event.occurredAt(), event.userId(), null, 9), type, id));
         assertThrows(IllegalArgumentException.class, () -> useCase.execute(new VocabularyReviewDueV1(event.eventId(),
                 type, event.occurredAt(), event.userId(), event.reviewDate(), 0), type, id));
-        verifyNoInteractions(notifications, preferences, push);
+        verifyNoInteractions(notifications, preferences);
     }
 }
