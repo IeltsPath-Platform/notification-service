@@ -54,8 +54,7 @@ class RecordGradingRequestedUseCaseTest {
 
     @Test
     void aDisabledExaminerPreferenceSkipsTheNotice() {
-        var preferenceAware = new RecordGradingRequestedUseCase(notifications,
-                EnqueueNotificationPushUseCase.disabled(), preferences);
+        var preferenceAware = new RecordGradingRequestedUseCase(notifications, preferences);
         when(preferences.isEnabled(event.examinerId(), event.eventType())).thenReturn(false);
 
         assertTrue(preferenceAware.execute(event, GradingRequestedV1.EVENT_TYPE, event.eventId().toString()).isEmpty());

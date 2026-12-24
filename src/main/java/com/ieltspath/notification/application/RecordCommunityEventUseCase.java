@@ -7,11 +7,9 @@ import com.ieltspath.events.community.CommunityEventTypes;
 import com.ieltspath.notification.domain.repository.NotificationRepository;
 import com.ieltspath.notification.domain.vo.Notification;
 import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Turns a community event into a stored notification. Delivery is at-least-once, so the source event id makes
@@ -21,20 +19,11 @@ import java.util.UUID;
 public class RecordCommunityEventUseCase {
     private final NotificationRepository notifications;
     private final NotificationPreferenceService preferences;
-    private final EnqueueNotificationPushUseCase enqueuePush;
-
-    @Autowired
-    public RecordCommunityEventUseCase(NotificationRepository notifications, NotificationPreferenceService preferences,
-                                       EnqueueNotificationPushUseCase enqueuePush) {
-        this.notifications = notifications;
-        this.preferences = preferences;
-        this.enqueuePush = enqueuePush;
-    }
 
     public RecordCommunityEventUseCase(NotificationRepository notifications, NotificationPreferenceService preferences) {
-        this(notifications, preferences, EnqueueNotificationPushUseCase.disabled());
+        this.notifications = notifications;
+        this.preferences = preferences;
     }
-
 
     /**
      * @param routingKey the routing key the message arrived with; must equal the event type
@@ -56,7 +45,6 @@ public class RecordCommunityEventUseCase {
         var notification = new Notification(event.eventId(), event.actorId(), event.recipientId(), type, event.postId(),
                 event.commentId(), null, event.occurredAt(), null);
         if (!notifications.insertIfAbsent(event.eventId(), notification)) return Optional.empty();
-        enqueuePush.execute(notification);
         return Optional.of(notification);
     }
 }

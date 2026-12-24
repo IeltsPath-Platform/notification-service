@@ -17,23 +17,17 @@ import java.util.Optional;
 @Service
 public class RecordGradingOverdueUseCase {
     private final NotificationRepository notifications;
-    private final EnqueueNotificationPushUseCase enqueuePush;
     private final NotificationPreferenceService preferences;
 
     @Autowired
-    public RecordGradingOverdueUseCase(NotificationRepository notifications, EnqueueNotificationPushUseCase enqueuePush,
+    public RecordGradingOverdueUseCase(NotificationRepository notifications,
                                        NotificationPreferenceService preferences) {
         this.notifications = notifications;
-        this.enqueuePush = enqueuePush;
         this.preferences = preferences;
     }
 
-    public RecordGradingOverdueUseCase(NotificationRepository notifications, EnqueueNotificationPushUseCase enqueuePush) {
-        this(notifications, enqueuePush, null);
-    }
-
     public RecordGradingOverdueUseCase(NotificationRepository notifications) {
-        this(notifications, EnqueueNotificationPushUseCase.disabled());
+        this(notifications, null);
     }
 
     /**
@@ -54,7 +48,6 @@ public class RecordGradingOverdueUseCase {
         var notification = new Notification(event.eventId(), event.examinerId(), event.learnerId(), event.eventType(),
                 null, null, event.gradingJobId(), event.occurredAt(), null);
         if (!notifications.insertIfAbsent(event.eventId(), notification)) return Optional.empty();
-        enqueuePush.execute(notification);
         return Optional.of(notification);
     }
 }

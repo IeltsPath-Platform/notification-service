@@ -23,7 +23,7 @@ class RecordAssessmentResultReadyUseCaseTest {
     private final NotificationRepository notifications = mock(NotificationRepository.class);
     private final NotificationPreferenceService preferences = mock(NotificationPreferenceService.class);
     private final RecordAssessmentResultReadyUseCase useCase = new RecordAssessmentResultReadyUseCase(
-            notifications, preferences, EnqueueNotificationPushUseCase.disabled());
+            notifications, preferences);
     private final UUID user = UUID.randomUUID();
     private final AssessmentCompletedV2 event = event("PLACEMENT", 1);
 

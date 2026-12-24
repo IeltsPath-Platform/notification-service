@@ -3,7 +3,6 @@ package com.ieltspath.notification.application;
 import com.ieltspath.events.assessment.GradingExpiryV1;
 import com.ieltspath.notification.domain.repository.NotificationRepository;
 import com.ieltspath.notification.domain.vo.Notification;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,16 +16,9 @@ import java.util.Optional;
 @Service
 public class RecordGradingExpiryUseCase {
     private final NotificationRepository notifications;
-    private final EnqueueNotificationPushUseCase enqueuePush;
-
-    @Autowired
-    public RecordGradingExpiryUseCase(NotificationRepository notifications, EnqueueNotificationPushUseCase enqueuePush) {
-        this.notifications = notifications;
-        this.enqueuePush = enqueuePush;
-    }
 
     public RecordGradingExpiryUseCase(NotificationRepository notifications) {
-        this(notifications, EnqueueNotificationPushUseCase.disabled());
+        this.notifications = notifications;
     }
 
     /**
@@ -48,7 +40,6 @@ public class RecordGradingExpiryUseCase {
                 NotificationEventTypes.GRADING_CANCELLED,
                 null, null, event.gradingJobId(), event.occurredAt(), null);
         if (!notifications.insertIfAbsent(event.eventId(), notification)) return Optional.empty();
-        enqueuePush.execute(notification);
         return Optional.of(notification);
     }
 }

@@ -15,14 +15,11 @@ public class RecordSubscriptionExpiryNoticeUseCase {
 
     private final NotificationRepository notifications;
     private final NotificationPreferenceService preferences;
-    private final EnqueueNotificationPushUseCase enqueuePush;
 
     public RecordSubscriptionExpiryNoticeUseCase(NotificationRepository notifications,
-                                                 NotificationPreferenceService preferences,
-                                                 EnqueueNotificationPushUseCase enqueuePush) {
+                                                 NotificationPreferenceService preferences) {
         this.notifications = notifications;
         this.preferences = preferences;
-        this.enqueuePush = enqueuePush;
     }
 
     @Transactional
@@ -37,7 +34,6 @@ public class RecordSubscriptionExpiryNoticeUseCase {
         var notice = new Notification(event.eventId(), event.userId(), event.userId(), event.eventType(),
                 null, null, null, event.occurredAt(), null);
         if (!notifications.insertIfAbsent(event.eventId(), notice)) return Optional.empty();
-        enqueuePush.execute(notice);
         return Optional.of(notice);
     }
 }

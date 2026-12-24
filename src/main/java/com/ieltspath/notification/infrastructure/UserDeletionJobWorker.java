@@ -11,7 +11,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 
-/** Claims pending/expired user deletion jobs with a lease and purges notifications, devices, and mail contacts. */
+/** Claims pending/expired user deletion jobs with a lease and purges notifications and mail contacts. */
 @Component
 public class UserDeletionJobWorker {
     private static final Logger log = LoggerFactory.getLogger(UserDeletionJobWorker.class);
@@ -39,7 +39,7 @@ public class UserDeletionJobWorker {
         for (var job : claimed) {
             try {
                 transaction.executeWithoutResult(status -> {
-                    store.deleteUserNotificationsAndDevices(job.userId());
+                    store.deleteUserNotifications(job.userId());
                     store.markJobDone(job.eventId());
                 });
             } catch (RuntimeException failure) {

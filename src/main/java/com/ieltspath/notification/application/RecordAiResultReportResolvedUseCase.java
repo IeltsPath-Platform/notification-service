@@ -15,14 +15,11 @@ import java.util.Optional;
 public class RecordAiResultReportResolvedUseCase {
     private final NotificationRepository notifications;
     private final NotificationPreferenceService preferences;
-    private final EnqueueNotificationPushUseCase enqueuePush;
 
     public RecordAiResultReportResolvedUseCase(NotificationRepository notifications,
-                                               NotificationPreferenceService preferences,
-                                               EnqueueNotificationPushUseCase enqueuePush) {
+                                               NotificationPreferenceService preferences) {
         this.notifications = notifications;
         this.preferences = preferences;
-        this.enqueuePush = enqueuePush;
     }
 
     /**
@@ -44,7 +41,6 @@ public class RecordAiResultReportResolvedUseCase {
                 AiResultReportNotice.TITLE, AiResultReportNotice.body(event),
                 new NotificationData(event.reportId(), event.subjectType(), event.subjectId(), event.attemptId()));
         if (!notifications.insertIfAbsent(event.eventId(), notice)) return Optional.empty();
-        enqueuePush.execute(notice);
         return Optional.of(notice);
     }
 }
